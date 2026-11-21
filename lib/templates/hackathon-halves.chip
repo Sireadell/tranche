@@ -1,0 +1,7 @@
+# Hackathon halves: half on accept, the rest when the project is live or confirmed.
+chip HackathonHalves
+latch paid0 = paid0 | pay0
+latch objected = objected | object
+out pay0 = accepted
+out pay1 = paid0 & (ok1 | (live & quiet & !objected))
+out refund = expired & !pay1

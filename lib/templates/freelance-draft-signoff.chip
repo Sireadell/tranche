@@ -1,0 +1,7 @@
+# Freelancer: first part on draft approval, second on sign-off or silence.
+chip FreelanceDraftSignoff
+latch paid0 = paid0 | pay0
+latch objected = objected | object
+out pay0 = accepted & ok0
+out pay1 = paid0 & (ok1 | (quiet & !objected))
+out refund = expired & !pay0 & !pay1
