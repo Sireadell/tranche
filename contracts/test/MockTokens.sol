@@ -86,3 +86,25 @@ contract MockUSDT0 is MockDollar {
         return true;
     }
 }
+
+/// Takes 1 percent of every transferFrom. Used to prove deposits are balance checked.
+contract MockFeeToken is MockDollar {
+    constructor() MockDollar("Fee token", "FEE") {}
+
+    function approve(address spender, uint256 amount) external returns (bool) {
+        _approve(spender, amount);
+        return true;
+    }
+
+    function transfer(address to, uint256 amount) external returns (bool) {
+        _move(msg.sender, to, amount);
+        return true;
+    }
+
+    function transferFrom(address from, address to, uint256 amount) external returns (bool) {
+        uint256 cut = amount / 100;
+        _pull(from, to, amount - cut);
+        _pull(from, address(0xdead), cut);
+        return true;
+    }
+}

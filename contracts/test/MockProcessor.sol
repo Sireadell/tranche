@@ -33,7 +33,11 @@ contract MockProcessor is IProcessor {
         c.owner = msg.sender;
     }
 
-    function ownerOf(uint256 id) external view returns (address) {
+    function ownerOf(uint256 id) external view virtual returns (address) {
+        return _ownerOfInternal(id);
+    }
+
+    function _ownerOfInternal(uint256 id) internal view returns (address) {
         address o = circuits[id].owner;
         require(o != address(0), "mock: no circuit");
         return o;
@@ -59,6 +63,15 @@ contract MockProcessor is IProcessor {
 
     function step(uint256 id, bytes calldata state, bytes calldata inputs)
         external
+        view
+        virtual
+        returns (bytes memory newState, bytes memory outputs)
+    {
+        return _stepInternal(id, state, inputs);
+    }
+
+    function _stepInternal(uint256 id, bytes memory state, bytes memory inputs)
+        internal
         view
         returns (bytes memory newState, bytes memory outputs)
     {
