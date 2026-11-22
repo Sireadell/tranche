@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test a chip | Tranche</title>
+<meta name="description" content="Run a payout rule on your own computer. Press the buttons a real deal would see and watch where the money goes. No wallet needed.">
+<link rel="stylesheet" href="css/site.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header class="site-head"><div class="wrap">
+  <a class="brand" href="index.html">Tranche</a>
+  <nav class="site-nav" aria-label="Main">
+    <a href="index.html">Home</a>
+    <a href="test.html">Test a chip</a>
+    <a data-optional="1" href="make.html">Make a deal</a>
+    <a href="library.html">Library</a>
+  </nav>
+</div></header>
+
+<main>
+<section style="padding-bottom:24px"><div class="wrap">
+  <p class="kicker">Free, on your computer, no wallet</p>
+  <h1>Test a chip</h1>
+  <p>Pick a rule, or type your own, then press the buttons a real deal would go through. Each press runs the chip once, the same way the escrow would, and shows where the money goes. Nothing here sends money.</p>
+</div></section>
+
+<section class="band" style="padding-top:32px"><div class="wrap two">
+  <div class="panel" id="rule-panel">
+    <h2>1. The rule</h2>
+    <label for="template">Start from</label>
+    <select id="template"></select>
+    <label for="rule">Rule text</label>
+    <textarea id="rule" class="rule" spellcheck="false" autocomplete="off" aria-describedby="rule-status"></textarea>
+    <p id="rule-status" class="hint" role="status">Loading...</p>
+    <p id="rule-error" class="err" role="alert" hidden></p>
+
+    <details id="live-box">
+      <summary>Or load a real chip from X Layer (read only)</summary>
+      <p class="hint">This reads the chip from the public network. It sends nothing and needs no wallet. This is the only time this page uses the internet.</p>
+      <label for="live-proc">Processor address</label>
+      <input type="text" id="live-proc" placeholder="0x..." autocomplete="off" spellcheck="false">
+      <label for="live-id">Chip number</label>
+      <input type="text" id="live-id" inputmode="numeric" placeholder="for example 102" autocomplete="off">
+      <p class="row" style="margin-top:12px">
+        <button class="btn" type="button" id="live-load">Load this chip</button>
+        <button class="btn" type="button" id="live-example">Fill in an example</button>
+      </p>
+      <p id="live-status" class="hint" role="status"></p>
+    </details>
+
+    <h3 style="margin-top:20px">Money in the deal</h3>
+    <p class="hint">Whole dollars per part. A part with 0 is skipped. Fees at launch: 0.30% to Tranche and 0.10% to the chip maker, taken from each part when it is paid. Refunds cost nothing.</p>
+    <div id="amounts" class="row"></div>
+    <label for="threshold">Judges needed to confirm a part (of 3)</label>
+    <select id="threshold"><option>1</option><option selected>2</option><option>3</option></select>
+  </div>
+
+  <div class="panel" id="run-panel">
+    <h2>2. Run the deal</h2>
+    <div id="run-main">
+      <p class="status-line" id="deal-state" role="status"></p>
+      <div class="row" id="buttons"></div>
+      <p class="hint" id="button-hint"></p>
+      <label><input type="checkbox" id="live" style="width:auto;min-height:0;margin-right:8px"> Code is live at the named address right now</label>
+      <h3 style="margin-top:18px">Last beat</h3>
+      <div id="beat" aria-live="polite"><p class="hint">Nothing has run yet.</p></div>
+      <h3 style="margin-top:18px">Where the money is</h3>
+      <div class="table-wrap"><table class="mini"><thead><tr><th>Part</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody id="parts"></tbody></table></div>
+      <div class="table-wrap" style="margin-top:10px"><table class="mini"><tbody id="totals"></tbody></table></div>
+      <h3 style="margin-top:18px">What happened</h3>
+      <ol class="log" id="log"></ol>
+    </div>
+    <div id="run-generic" hidden></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Chip Check</h2>
+  <p>A free safety report. It tries every way the deal can unfold, not just the one you clicked, and answers seven plain questions. Where an answer is worrying it gives an example you can replay above.</p>
+  <div id="report"><p class="hint">Waiting for a valid rule.</p></div>
+</div></section>
+</main>
+
+<footer class="site-foot"><div class="wrap">
+  <p>Everything on this page runs on your own computer, except loading a real chip, which reads from X Layer.</p>
+</div></footer>
+<script type="module" src="js/nav.js"></script>
+<script type="module" src="js/test-page.js"></script>
+</body>
+</html>

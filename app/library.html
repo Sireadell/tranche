@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Library | Tranche</title>
+<meta name="description" content="The starting rules and reusable rule pieces in Tranche, with gate counts and the free safety report for each.">
+<link rel="stylesheet" href="css/site.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header class="site-head"><div class="wrap">
+  <a class="brand" href="index.html">Tranche</a>
+  <nav class="site-nav" aria-label="Main">
+    <a href="index.html">Home</a>
+    <a href="test.html">Test a chip</a>
+    <a data-optional="1" href="make.html">Make a deal</a>
+    <a href="library.html">Library</a>
+  </nav>
+</div></header>
+
+<main>
+<section><div class="wrap">
+  <p class="kicker">Starting points</p>
+  <h1>Library</h1>
+  <p>Every rule here is plain text that turns into a chip. Each one gets the free safety report, run on your computer right now, so you can read the guarantees before you pick it.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Rules</h2>
+  <div id="templates"><p>Loading the rules and running the checks...</p></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Reusable pieces</h2>
+  <p>A piece is a short bit of rule text you can call by name inside any rule. It is written out in place when the rule is turned into a chip, so a rule that uses a piece gives the same chip as the same rule written in full.</p>
+  <div id="blocks" class="table-wrap"></div>
+</div></section>
+</main>
+
+<footer class="site-foot"><div class="wrap">
+  <p>Deals using each rule and royalties earned show here once Tranche is live. Today the count is zero because nothing has been launched.</p>
+</div></footer>
+<script type="module" src="js/nav.js"></script>
+<script type="module" src="js/library-page.js"></script>
+</body>
+</html>

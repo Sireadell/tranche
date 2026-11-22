@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tranche: pay the rest later, and have it be binding</title>
+<meta name="description" content="Tranche holds the money for deals paid in parts. A frozen TapeOut chip on X Layer decides when each part is released, and you can test the chip free first.">
+<link rel="stylesheet" href="css/site.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header class="site-head"><div class="wrap">
+  <a class="brand" href="index.html">Tranche</a>
+  <nav class="site-nav" aria-label="Main">
+    <a href="index.html">Home</a>
+    <a href="test.html">Test a chip</a>
+    <a data-optional="1" href="make.html">Make a deal</a>
+    <a href="library.html">Library</a>
+  </nav>
+</div></header>
+
+<main>
+<section class="hero"><div class="wrap">
+  <p class="kicker">Escrow for deals paid in parts</p>
+  <h1>Pay the rest later, and have it be binding.</h1>
+  <p class="lede">Tranche holds the money for a deal that pays in parts. A frozen chip on X Layer, the public blockchain this runs on, decides when each part is released. Anyone can test that chip free in the browser before agreeing to it.</p>
+  <div class="actions">
+    <a class="btn primary" href="test.html">Test a chip free</a>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <p class="kicker">Why it exists</p>
+  <p class="scene">A hackathon winner is promised half now and half once the project is live on mainnet. It is agreed in a direct message, with no date. When the time comes nobody agrees on what live meant, and nobody is holding the money.</p>
+  <p>Tranche writes that promise down as a short rule, freezes the rule into a chip that nobody can edit, and keeps the money behind it. Both sides can run the rule on their own computer first and see exactly who gets what, and when.</p>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Three starting rules</h2>
+  <p>Pick one and press play on the test page. No wallet, no sign-in, nothing to install.</p>
+  <div class="cards">
+    <article class="card">
+      <h3>Hackathon halves</h3>
+      <p>Half when the winner accepts. The other half when the judges confirm, or when the project is live and nobody objects.</p>
+      <p class="meta">2 parts</p>
+      <a class="btn go" href="test.html?template=hackathon-halves">Try this rule</a>
+    </article>
+    <article class="card">
+      <h3>Freelancer draft, then sign-off</h3>
+      <p>The first part when the client approves the draft. The second on sign-off, or after the quiet window if the client goes silent.</p>
+      <p class="meta">2 parts</p>
+      <a class="btn go" href="test.html?template=freelance-draft-signoff">Try this rule</a>
+    </article>
+    <article class="card">
+      <h3>Grant milestones</h3>
+      <p>Three parts in order, each when enough reviewers confirm. The last one waits until the due date.</p>
+      <p class="meta">3 parts</p>
+      <a class="btn go" href="test.html?template=grant-milestones">Try this rule</a>
+    </article>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>How a payout is decided</h2>
+  <dl class="facts">
+    <dt>The payer puts the money in</dt>
+    <dd>All of it goes into the escrow when the deal is made, so the payee can see it is there. Nobody can take it back except through the rule.</dd>
+    <dt>Named people confirm</dt>
+    <dd>Judges, a client or reviewers sign a free message in their wallet: part 1 is done, or I object. No money moves when they sign.</dd>
+    <dt>The chip reads the facts</dt>
+    <dd>The chip sees ten yes or no facts, such as who confirmed, whether the due date has passed, and whether code sits at the named address. It answers with which parts to pay, and whether to refund.</dd>
+    <dt>The escrow obeys the chip</dt>
+    <dd>It pays exactly what the chip says. It has no owner, no admin and no way to override the rule.</dd>
+  </dl>
+</div></section>
+
+<section><div class="wrap">
+  <h2>How fees work</h2>
+  <p>Fees come out of each part when it is paid. Refunds and cancelled deals cost nothing. These are the planned launch values, fixed in the contract and capped in code.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Who</th><th class="num">Share of each part</th><th class="num">On a 500 part</th></tr></thead>
+    <tbody>
+      <tr><td>Tranche</td><td class="num">0.30%</td><td class="num">1.50</td></tr>
+      <tr><td>The person who made the chip</td><td class="num">0.10%</td><td class="num">0.50</td></tr>
+      <tr><td>The person being paid</td><td class="num">99.60%</td><td class="num">498.00</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>What Tranche is not</h2>
+  <ul class="not-list">
+    <li>It does not judge quality. It only knows who signed, what time it is, and whether code exists at an address.</li>
+    <li>Code being live does not prove the product works. It is only one fact the rule can use, and the templates pair it with a quiet window.</li>
+    <li>It is not a court. An objection stops the silence path, and after that only the confirmers or the end date decide.</li>
+    <li>It does not hold your money for us. The escrow has no owner, no admin and no pause.</li>
+  </ul>
+</div></section>
+</main>
+
+<footer class="site-foot"><div class="wrap">
+  <p>The test page runs on your own computer. Nothing on it sends money or asks for a wallet.</p>
+  <p>Tranche runs on X Layer and uses the TapeOut chip processor.</p>
+</div></footer>
+<script type="module" src="js/nav.js"></script>
+</body>
+</html>
