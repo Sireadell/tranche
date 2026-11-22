@@ -6,7 +6,8 @@
 // Real networks (chain 196 main, chain 1952 test) also need TRANCHE_LAUNCH=yes-owner.
 // The mainnet run also needs the test run first (deployments/1952.json must exist).
 // If TapeOut has no factory on the testnet, the owner may waive that with TRANCHE_SKIP_TESTNET_FIRST=yes-owner.
-// A local node (127.0.0.1 or localhost) counts as a rehearsal: nothing on it is real.
+// A rehearsal is a Hardhat or Anvil node on this computer (it must say so itself). Any other node, even on
+// 127.0.0.1, is treated as real, and any remote chain that is not 196 or 1952 is refused.
 //
 // Settings come from the environment, read when the script runs. Nothing is stored in any file.
 //   TRANCHE_NETWORK         test (default) | main | local
@@ -61,21 +62,36 @@ function isLocalUrl(u) {
   }
 }
 
+/**
+ * A rehearsal is a node on this computer that says it is a test node (Hardhat or Anvil).
+ * A local address alone is not enough: it could be a tunnel to a real X Layer node.
+ */
+function isRehearsal(rpc, clientVersion) {
+  return isLocalUrl(rpc) && /^(HardhatNetwork|anvil)/i.test(String(clientVersion || ''));
+}
+
 /** Decide whether this run is allowed to go ahead. Pure, so it can be tested. */
-function guard({ chainId, rpc, env }) {
-  const real = chainId === 196n || chainId === 1952n;
-  const local = isLocalUrl(rpc);
-  if (real && !local && env.TRANCHE_LAUNCH !== 'yes-owner') {
-    return { sendAllowed: false, reason: 'chain ' + chainId + ' is a real network: set TRANCHE_LAUNCH=yes-owner to allow sending' };
+function guard({ chainId, rpc, env, clientVersion }) {
+  const rehearsal = isRehearsal(rpc, clientVersion);
+  const xlayer = chainId === 196n || chainId === 1952n;
+  if (!rehearsal) {
+    if (!xlayer) {
+      return { sendAllowed: false, rehearsal, reason: 'chain ' + chainId + ' is not X Layer (196) or its testnet (1952), and the node is not a local test node. Refusing' };
+    }
+    if (env.TRANCHE_LAUNCH !== 'yes-owner') {
+      return { sendAllowed: false, rehearsal, reason: 'chain ' + chainId + ' is a real network: set TRANCHE_LAUNCH=yes-owner to allow sending' };
+    }
   }
-  if (env.TRANCHE_SEND !== 'yes') return { sendAllowed: false, reason: 'dry run (TRANCHE_SEND is not "yes")' };
-  return { sendAllowed: true, reason: 'send allowed' };
+  if (env.TRANCHE_SEND !== 'yes') return { sendAllowed: false, rehearsal, reason: 'dry run (TRANCHE_SEND is not "yes")' };
+  return { sendAllowed: true, rehearsal, reason: 'send allowed' };
 }
 
 function settingsFrom(env, root) {
   const key = env.TRANCHE_NETWORK || 'test';
   const net = NETWORKS[key];
   if (!net) throw new Error('TRANCHE_NETWORK must be test, main or local');
+  const rpcUrl = env.TRANCHE_RPC || net.rpc;
+  if (key === 'local' && !isLocalUrl(rpcUrl)) throw new Error('TRANCHE_NETWORK=local only works with a node on this computer (127.0.0.1 or localhost)');
   const num = (v, d) => (v === undefined || v === '' ? d : Number(v));
   const tokens = env.TRANCHE_TOKENS ? env.TRANCHE_TOKENS.split(',').map((s) => s.trim()).filter(Boolean) : net.tokens;
   return {
@@ -152,10 +168,12 @@ async function main(env = process.env, out = console.log) {
   const provider = new ethers.JsonRpcProvider(s.rpc);
   out('Tranche deploy: ' + s.net.name + ' via ' + s.rpc);
   const netw = await provider.getNetwork();
-  const g = guard({ chainId: netw.chainId, rpc: s.rpc, env });
+  let clientVersion = '';
+  try { clientVersion = await provider.send('web3_clientVersion', []); } catch { /* unknown node: treated as real */ }
+  const g = guard({ chainId: netw.chainId, rpc: s.rpc, env, clientVersion });
   out('Guard: ' + g.reason);
 
-  if (g.sendAllowed && s.key === 'main' && !isLocalUrl(s.rpc) && env.TRANCHE_SKIP_TESTNET_FIRST !== 'yes-owner') {
+  if (g.sendAllowed && s.key === 'main' && !g.rehearsal && env.TRANCHE_SKIP_TESTNET_FIRST !== 'yes-owner') {
     const rec = path.join(s.root, 'deployments', '1952.json');
     if (!fs.existsSync(rec)) {
       out('Mainnet needs a finished testnet deploy first (deployments/1952.json is missing). Stopping.');
@@ -194,7 +212,7 @@ async function main(env = process.env, out = console.log) {
 
   // Sending path
   let signer;
-  if (isLocalUrl(s.rpc) && !env.TRANCHE_DEPLOYER_KEY) signer = await provider.getSigner(0);
+  if (g.rehearsal && !env.TRANCHE_DEPLOYER_KEY) signer = await provider.getSigner(0);
   else {
     if (!env.TRANCHE_DEPLOYER_KEY) throw new Error('Set TRANCHE_DEPLOYER_KEY (read from the environment, never stored) to send');
     signer = new ethers.Wallet(env.TRANCHE_DEPLOYER_KEY, provider);
@@ -234,7 +252,7 @@ async function main(env = process.env, out = console.log) {
   return { sent: true, address, record: rec };
 }
 
-module.exports = { guard, settingsFrom, verify, main, isLocalUrl, STEP_MIN, NETWORKS };
+module.exports = { guard, isRehearsal, settingsFrom, verify, main, isLocalUrl, STEP_MIN, NETWORKS };
 
 if (require.main === module) {
   main().catch((e) => {

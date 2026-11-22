@@ -386,10 +386,8 @@ contract Tranche is ReentrancyGuard, EIP712 {
     function _run(uint256 id) internal {
         Deal storage d = deals[id];
         for (uint256 beat = 0; beat < MAX_BEATS && d.state == State.Active; beat++) {
-            if (gasleft() < STEP_MIN) {
-                if (beat == 0) revert("need more gas");
-                return;
-            }
+            // Every beat needs full gas, so the sender cannot choose how many beats run.
+            require(gasleft() >= STEP_MIN, "need more gas");
             bytes memory inp = _inputs(d);
             (bool ok, bytes memory ns, bytes memory outs) =
                 _tryStep(d.processor, d.circuitId, d.chipState, inp, _bytesFor(d.nState));

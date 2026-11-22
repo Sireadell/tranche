@@ -11,7 +11,9 @@ describe('tranche-sdk', () => {
   });
   beforeEach(async () => {
     env = await H.deployAll({ contract: 'Tranche' });
-    chip = (await H.tape(env.processor, 'hackathon-halves', env.chipOwner)).id;
+    const tp = await H.tape(env.processor, 'hackathon-halves', env.chipOwner);
+    chip = tp.id;
+    env.compiled = tp.compiled;
   });
   const clientFor = (signer) => sdk.createClient({ tranche: env.tranche.target, runner: signer });
   const params = async (over = {}) => {
@@ -57,11 +59,13 @@ describe('tranche-sdk', () => {
 
   it('a whole deal through the client: create, accept, confirm, read, events', async () => {
     const payer = clientFor(env.payer), payee = clientFor(env.payee), other = clientFor(env.other);
-    const { id, termsHash } = await payer.createDeal(await params());
+    const p0 = await params();
+    const acceptArgs = { expectedTerms: { ...p0, payer: env.payer.address }, expectedNetlist: env.compiled.netlistHex };
+    const { id, termsHash } = await payer.createDeal(p0);
     expect(await payer.verifyTerms(id)).to.equal(true);
     expect(await payer.localTermsHash(id)).to.equal(termsHash);
     expect((await payer.getDeal(id)).state).to.equal('Funded');
-    await payee.accept(id);
+    await payee.accept(id, acceptArgs);
     let d = await payer.getDeal(id);
     expect(d.state).to.equal('Active');
     expect(d.paidMask).to.equal(1);
@@ -80,19 +84,59 @@ describe('tranche-sdk', () => {
     expect(names.filter((n) => n === 'PartPaid')).to.have.length(2);
   });
 
-  it('accept refuses terms that are not the ones expected', async () => {
+  it('accept needs your own expected terms and refuses terms that differ', async () => {
     const payer = clientFor(env.payer), payee = clientFor(env.payee);
-    const { id } = await payer.createDeal(await params());
-    let err;
-    try { await payee.accept(id, { expectedHash: ethers.id('something else') }); } catch (e) { err = e; }
-    expect(err.message).to.contain('not the ones you expected');
+    const p0 = await params();
+    const { id } = await payer.createDeal(p0);
+    const mine = { expectedTerms: { ...p0, payer: env.payer.address }, expectedNetlist: env.compiled.netlistHex };
+    // nothing said about the terms: refused
+    for (const args of [undefined, {}, { expectedTerms: mine.expectedTerms }]) {
+      let err;
+      try { await payee.accept(id, args); } catch (e) { err = e; }
+      expect(err.message).to.contain('Say which terms you expect');
+    }
+    // any single field different from what the payee agreed: refused
+    const changes = { amounts: [USDT(400), USDT(600), 0n, 0n], threshold: 1, quietWindow: p0.quietWindow + 1n, expiry: p0.expiry + 1n, dueAt: p0.dueAt + 1n,
+      confirmers: [env.c1.address, env.c2.address, env.other.address], token: await env.usdt0.getAddress(), payee: env.other.address, circuitId: p0.circuitId + 1n };
+    for (const [k, v] of Object.entries(changes)) {
+      let err;
+      try { await payee.accept(id, { ...mine, expectedTerms: { ...mine.expectedTerms, [k]: v } }); } catch (e) { err = e; }
+      expect(err && err.message, k).to.contain('not the ones you expected');
+    }
+    // a different payer, a different chip
+    let e1, e2;
+    try { await payee.accept(id, { ...mine, expectedTerms: { ...mine.expectedTerms, payer: env.other.address } }); } catch (e) { e1 = e; }
+    try { await payee.accept(id, { ...mine, expectedNetlist: '0x' + '00'.repeat(7) }); } catch (e) { e2 = e; }
+    expect(e1.message).to.contain('not the ones you expected');
+    expect(e2.message).to.contain('not the ones you expected');
     expect((await payer.getDeal(id)).state).to.equal('Funded');
+    // the exact terms go through, and so does the explicit trustChain path
+    await payee.accept(id, mine);
+    expect((await payer.getDeal(id)).state).to.equal('Active');
+    const second = (await payer.createDeal(await params())).id;
+    await payee.accept(second, { trustChain: true });
+    expect((await payer.getDeal(second)).state).to.equal('Active');
+  });
+
+  it('createDeal refuses a chip that can leave money stuck, unless allowUnsafe', async () => {
+    const stuck = (await H.tape(env.processor, 'chip Stuck\nlatch paid0 = paid0 | pay0\nout pay0 = accepted & ok0\nout pay1 = paid0 & ok1\n', env.chipOwner)).id; // no refund rule: with silent confirmers the money stays in the escrow
+    const payer = clientFor(env.payer);
+    let err;
+    try { await payer.createDeal(await params({ circuitId: stuck })); } catch (e) { err = e; }
+    expect(err.message).to.contain('not safe for a deal');
+    expect(err.message).to.contain('allowUnsafe');
+    expect((await env.tranche.dealCount())).to.equal(0n);
+    const ok = await payer.createDeal(await params({ circuitId: stuck }), { allowUnsafe: true });
+    expect(ok.id).to.equal(1n);
+    // the shipped templates pass the same check
+    const safe = await payer.checkBeforeCreate(await params());
+    expect(safe.ok).to.equal(true);
   });
 
   it('objection through the client blocks silence; cancel works; a missing deal is an error', async () => {
     const payer = clientFor(env.payer), payee = clientFor(env.payee);
     const { id } = await payer.createDeal(await params());
-    await payee.accept(id);
+    await payee.accept(id, { trustChain: true });
     await payee.declareDone(id, await env.usdt.getAddress());
     const so = await clientFor(env.c3).signObjection(id);
     await clientFor(env.other).object(id, env.c3.address, so);

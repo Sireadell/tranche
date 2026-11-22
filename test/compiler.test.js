@@ -174,7 +174,7 @@ out pay0 = Both(accepted, ok0)
       for (let i = 0; i < 9; i++) s += `latch m${i} = m${i} | accepted\n`;
       bad(s, /at most 8 latches/, 10);
     });
-    it('more than 2,000 gates', () => {
+    it("more than 1,200 gates", () => {
       // a long chain of distinct XORs against growing sub-results
       const pins = P_NAMES();
       let s = 'chip A\nlatch m = m | accepted\n';
@@ -183,7 +183,7 @@ out pay0 = Both(accepted, ok0)
       const ops = ['^', '&', '|'];
       for (let i = 0; i < 1500; i++) expr = `(${expr} ${ops[i % 3]} ${pins[(i * 7 + 1) % 10]})`;
       s += 'out pay0 = ' + expr + '\n';
-      bad(s, /limit is 2000/, 0);
+      bad(s, /limit is 1200/, 0);
     });
     it('more than 200 lines', () => {
       let s = 'chip A\n';
