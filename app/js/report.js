@@ -14,6 +14,10 @@ function pickExample(g) {
 /** Fills container with the report. onReplay(timelineSteps, code) is called when a replay button is pressed. */
 export function renderReport(container, report, onReplay) {
   clear(container);
+  if (report.unresolved) {
+    container.append(el('p', { class: 'err' }, report.message));
+    return;
+  }
   container.append(
     el('p', { class: 'status-line' }, report.summary),
     el('p', { class: 'hint' }, `${report.nNand} gates, ${report.nLatch} memory cells (latches). ${report.proved ? report.states + ' situations tried.' : 'Too many memory cells to try them all.'}`),

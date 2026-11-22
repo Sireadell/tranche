@@ -4,8 +4,8 @@ import { TEMPLATES, PIN_WORDS, loadTemplate } from './catalog.js';
 import { renderReport } from './report.js';
 import { tryCompile, LIMITS } from '/lib/compiler.js';
 import { INPUT_PINS, OUTPUT_PINS } from '/lib/pins.js';
-import { makeEngine, makeModel, checkChip, FACTS, FBIT, describeStep } from '/lib/check.js';
-import { loadWithRefs, loadCircuit } from '/lib/chain.js';
+import { makeEngine, makeModel, checkChipSafe, FACTS, FBIT, describeStep } from '/lib/check.js';
+import { loadWithRefs, resolveRefs } from '/lib/chain.js';
 import { showWiring } from './wiring.js';
 import { step as simStep, zeroState } from '/lib/sim.js';
 
@@ -46,6 +46,7 @@ const partAmount = (k) => toUnits(S.amounts[k] || 0);
 let compileTimer = 0;
 let checkTimer = 0;
 let reportToken = 0;
+let refsToken = 0;
 
 async function pickTemplate(id) {
   const t = TEMPLATES.find((x) => x.id === id);
@@ -76,11 +77,35 @@ function applyRule() {
     return;
   }
   errBox.hidden = true;
+  const mine = ++refsToken;
   $('rule-status').textContent = `Compiles to ${res.nNand} gates and ${res.nLatch} memory cells (limit ${LIMITS.latches} memory cells).`;
   const names = {};
   (res.latchNames || []).forEach((n) => (names[res.signals[n]] = n));
   S.names = names;
-  setChip({ label: res.name || 'Your rule', netlistHex: res.netlistHex });
+  const chip = { label: res.name || 'Your rule', netlistHex: res.netlistHex };
+  if (!res.refs || !res.refs.length) {
+    setChip(chip);
+    return;
+  }
+  // The rule uses finished chips: read them from X Layer (read only) before running anything.
+  $('rule-status').textContent = `Reading the ${res.refs.length} chip${res.refs.length === 1 ? '' : 's'} your rule uses from X Layer (read only)...`;
+  S.chip = null;
+  S.model = null;
+  renderAll();
+  resolveRefs(res.netlistHex, res.nIn, res.nOut, { refs: res.refs })
+    .then((r) => {
+      if (mine !== refsToken) return;
+      $('rule-status').textContent = `Compiles to ${res.nNand} gates and ${res.nLatch} memory cells, and uses ${res.refs.length} other chip${res.refs.length === 1 ? '' : 's'} read from X Layer.`;
+      setChip(chip, r.resolver);
+    })
+    .catch((e) => {
+      if (mine !== refsToken) return;
+      errBox.hidden = false;
+      errBox.textContent = e.message || 'Could not read the chips this rule uses.';
+      $('rule-status').textContent = 'The rule compiles, but it cannot be run until those chips are read.';
+      clear($('report')).append(el('p', { class: 'hint' }, 'Not checked. A chip this rule uses could not be read, so nothing is claimed about it.'));
+      clear($('wiring')).append(el('p', { class: 'hint' }, 'No picture until the chips are read.'));
+    });
 }
 
 function setChip(chip, resolver) {
@@ -126,7 +151,7 @@ function runReport() {
   checkTimer = setTimeout(() => {
     if (mine !== reportToken || !S.chip) return;
     try {
-      const rep = checkChip(S.chip.netlistHex, { resolver: S.resolver });
+      const rep = checkChipSafe(S.chip.netlistHex, { resolver: S.resolver });
       renderReport($('report'), rep, replay);
     } catch (e) {
       clear($('report')).append(el('p', { class: 'err' }, 'Chip Check could not run: ' + e.message));

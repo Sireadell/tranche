@@ -1,7 +1,9 @@
 import { el, clear } from './dom.js';
 import { TEMPLATES, loadTemplate } from './catalog.js';
-import { compile } from '/lib/compiler.js';
-import { checkChip } from '/lib/check.js';
+import { tryCompile } from '/lib/compiler.js';
+import { resolveRefs } from '/lib/chain.js';
+import { tapeOut } from './tapeout.js';
+import { checkChipSafe } from '/lib/check.js';
 import { renderReport } from './report.js';
 import { connect, renderActor, signerFor, ethers, chainNow, plainError, ROLES } from './local.js';
 
@@ -12,20 +14,69 @@ let compiled = null;
 let g4 = false;
 let usedParts = [];
 
+const OWN = 'own';
+const OWN_START = ['chip MyRule', 'latch paid0 = paid0 | pay0', 'out pay0 = accepted', 'out pay1 = paid0 & ok1', 'out refund = expired & !pay1', ''].join(String.fromCharCode(10));
+let resolver = null;
+let loadToken = 0;
+let ownTimer = 0;
+
+function showOwnError(msg) {
+  $('own-error').hidden = !msg;
+  $('own-error').textContent = msg || '';
+}
+
 async function loadChosen() {
-  const t = TEMPLATES.find((x) => x.id === $('template').value);
-  $('template-what').textContent = t.what;
-  const text = await loadTemplate(t);
-  compiled = compile(text);
-  const rep = checkChip(compiled.netlistHex);
-  usedParts = rep.parts;
-  g4 = rep.guarantees.G4.answer === 'yes';
+  const mine = ++loadToken;
+  const own = $('template').value === OWN;
+  $('own-box').hidden = !own;
+  compiled = null;
+  resolver = null;
+  g4 = false;
+  showOwnError('');
+  let text;
+  let defaults = [];
+  if (own) {
+    if (!$('own-rule').value.trim()) $('own-rule').value = OWN_START;
+    $('template-what').textContent = 'Your own rule.';
+    text = $('own-rule').value;
+  } else {
+    const t = TEMPLATES.find((x) => x.id === $('template').value);
+    $('template-what').textContent = t.what;
+    text = await loadTemplate(t);
+    defaults = t.amounts;
+  }
+  if (mine !== loadToken) return;
+  const res = tryCompile(text);
+  if (!res.ok) {
+    showOwnError(res.error);
+    clear($('check-box')).append(el('p', { class: 'hint' }, 'Fix the rule to see the check.'));
+    clear($('amounts'));
+    refreshButton();
+    return;
+  }
+  if (res.refs && res.refs.length) {
+    clear($('check-box')).append(el('p', { class: 'hint' }, 'Reading the chips your rule uses from X Layer (read only)...'));
+    try {
+      resolver = (await resolveRefs(res.netlistHex, res.nIn, res.nOut, { refs: res.refs })).resolver;
+    } catch (e) {
+      if (mine !== loadToken) return;
+      showOwnError(e.message);
+      clear($('check-box')).append(el('p', { class: 'hint' }, 'Not checked. A chip this rule uses could not be read, so the deal cannot be made yet.'));
+      refreshButton();
+      return;
+    }
+    if (mine !== loadToken) return;
+  }
+  compiled = res;
+  const rep = checkChipSafe(compiled.netlistHex, { resolver });
+  usedParts = rep.parts || [];
+  g4 = !rep.unresolved && rep.guarantees.G4.answer === 'yes';
   renderReport($('check-box'), rep, () => {});
   const host = clear($('amounts'));
-  rep.parts.forEach((k, i) => {
+  usedParts.forEach((k, i) => {
     host.append(el('div', { style: 'flex:1 1 110px' },
       el('label', { for: 'amt' + k }, 'Part ' + k),
-      el('input', { type: 'number', id: 'amt' + k, min: '0', step: '1', value: String(t.amounts[i] || 500) })));
+      el('input', { type: 'number', id: 'amt' + k, min: '0', step: '1', value: String(defaults[i] || 500) })));
   });
   refreshButton();
 }
@@ -48,13 +99,11 @@ async function create() {
   $('result').className = 'status-line';
   try {
     const signer = await signerFor(C, 'payer');
-    const processor = C.processor.connect(signer);
     const usdt = C.usdt.connect(signer);
     const tranche = C.tranche.connect(signer);
 
-    step('Taping the rule out as a chip...');
-    const next = await C.processor.nextId();
-    await (await processor.tapeout(compiled.netlistHex, compiled.nIn, compiled.nOut)).wait();
+    const made = await tapeOut({ ethers, processor: C.cfg.processor, signer, compiled, kind: C.cfg.processorKind || 'mock', onStep: step });
+    const next = made.id;
     step(`Chip number ${next} is made.`);
 
     const amounts = [0n, 0n, 0n, 0n];
@@ -90,7 +139,7 @@ async function create() {
     $('result').append('Deal ', el('a', { href: `deal.html?id=${id}` }, '#' + id), ' is made. ', el('a', { href: `deal.html?id=${id}` }, 'Open it'), '.');
   } catch (e) {
     $('result').className = 'err';
-    $('result').textContent = plainError(e);
+    $('result').textContent = /no REF/.test(String(e && (e.message || e.reason))) ? 'The local practice processor cannot hold a rule that uses another chip. Test this rule on the Test a chip page instead, or make the deal on the real network.' : plainError(e);
   }
   btn.disabled = !g4;
 }
@@ -98,7 +147,12 @@ async function create() {
 async function init() {
   const sel = $('template');
   TEMPLATES.forEach((t) => sel.append(el('option', { value: t.id }, t.title)));
+  sel.append(el('option', { value: OWN }, 'Type my own rule'));
   sel.addEventListener('change', loadChosen);
+  $('own-rule').addEventListener('input', () => {
+    clearTimeout(ownTimer);
+    ownTimer = setTimeout(loadChosen, 300);
+  });
   try {
     C = await connect();
   } catch (e) {

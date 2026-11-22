@@ -34,6 +34,7 @@ async function main() {
     chainId: Number(net.chainId),
     tranche: await tranche.getAddress(),
     processor: await processor.getAddress(),
+    processorKind: 'mock',
     factory: await factory.getAddress(),
     usdt: await usdt.getAddress(),
     feeBps: 30,

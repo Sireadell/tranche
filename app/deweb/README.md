@@ -2,7 +2,7 @@
 
 `tranche-test.html` is the Test a chip page as one file: the styles, rule compiler, evaluator, Chip Check and wiring picture are inside it, and it makes no network calls. It opens from disk, and it is the file a site store such as DeWEB would hold.
 
-Rebuild it with `node app/deweb/build.js` (it fails if the file passes 300 KB or contains any outside link). Today it is about 92 KB.
+Rebuild it with `node app/deweb/build.cjs` (it fails if the file passes 300 KB or contains any outside link). Today it is about 92 KB.
 
 ## What is and is not verified
 

@@ -36,6 +36,12 @@
     <label for="template">Rule</label>
     <select id="template"></select>
     <p id="template-what" class="hint"></p>
+    <div id="own-box" hidden>
+      <label for="own-rule">Rule text</label>
+      <textarea id="own-rule" class="rule" spellcheck="false" autocomplete="off"></textarea>
+      <p class="hint">You can use a finished chip with a ref line. Its wiring is read from X Layer (read only).</p>
+      <p id="own-error" class="err" role="alert" hidden></p>
+    </div>
     <h3 style="margin-top:20px">Chip Check</h3>
     <div id="check-box"><p class="hint">Checking...</p></div>
   </div>

@@ -1,7 +1,7 @@
 // Builds app/deweb/tranche-test.html: the Test a chip page as ONE file with its CSS, rule
 // compiler, evaluator, Chip Check and wiring picture inside. No network, no outside links,
 // so it opens from disk and can be stored as a single site file.
-// Run: node app/deweb/build.js
+// Run: node app/deweb/build.cjs
 const fs = require('fs');
 const path = require('path');
 
