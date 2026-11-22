@@ -66,7 +66,7 @@ describe('lib/sim.js against MockProcessor', function () {
       return { netlist: subNl, nIn: 2, nOut: 1 };
     };
     // parent: nIn 2 (sigs 2,3). sig 4 = REF(2,3). sig 5 = NAND(4,4) = NOT xor
-    const ref = '02' + '11'.repeat(20) + (7n).toString(16).padStart(64, '0') + s3(2) + s3(3);
+    const ref = '02' + '11'.repeat(20) + (7n).toString(16).padStart(16, '0') + '0201' + s3(2) + s3(3);
     const nl = '0x' + ref + '00' + s3(4) + s3(4);
     for (let x = 0; x < 4; x++) {
       const r = sim.step(nl, 2, 1, new Uint8Array(0), new Uint8Array([x]), resolver);
@@ -80,7 +80,7 @@ describe('lib/sim.js against MockProcessor', function () {
   it('REF with a latching sub circuit keeps its own memory', () => {
     const subNl = hex([latch(7), nand(3, 2), nand(3, 4), nand(2, 4), nand(5, 6)]);
     const resolver = () => ({ netlist: subNl, nIn: 1, nOut: 1 });
-    const nl = '0x02' + '22'.repeat(20) + (1n).toString(16).padStart(64, '0') + s3(2);
+    const nl = '0x02' + '22'.repeat(20) + (1n).toString(16).padStart(16, '0') + '0101' + s3(2);
     const dec = sim.decode(nl, 1, 1, resolver);
     expect(dec.nState).to.equal(1);
     let st = new Uint8Array(1);
