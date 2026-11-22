@@ -10,12 +10,12 @@ contract TrancheHarness is Tranche {
     function h_ok(uint256 id, uint8 part) external nonReentrant {
         require(deals[id].state == State.Active, "not active");
         _setOk(id, part);
-        _run(id, false);
+        _run(id);
     }
 
     function h_object(uint256 id) external nonReentrant {
         require(deals[id].state == State.Active, "not active");
         _setObjection(id);
-        _run(id, true);
+        _run(id);
     }
 }

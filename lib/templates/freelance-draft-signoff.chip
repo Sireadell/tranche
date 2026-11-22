@@ -4,4 +4,4 @@ latch paid0 = paid0 | pay0
 latch objected = objected | object
 out pay0 = accepted & ok0
 out pay1 = paid0 & (ok1 | (quiet & !(objected | object)))
-out refund = expired & !pay0 & !pay1
+out refund = expired & !pay1

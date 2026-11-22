@@ -17,14 +17,14 @@ const refs = {
   'freelance-draft-signoff': (i, m) => {
     const pay0 = i.accepted && i.ok0;
     const pay1 = m.paid0 && (i.ok1 || (i.quiet && !m.objected && !i.object));
-    const refund = i.expired && !pay0 && !pay1;
+    const refund = i.expired && !pay1;
     return { out: [pay0, pay1, 0, 0, refund], next: { paid0: m.paid0 || pay0, objected: m.objected || i.object } };
   },
   'grant-milestones': (i, m) => {
     const pay0 = i.accepted && i.ok0;
     const pay1 = m.paid0 && i.ok1;
     const pay2 = m.paid1 && i.ok2 && i.due;
-    const refund = i.expired && !pay0 && !pay1 && !pay2;
+    const refund = i.expired && !pay2;
     return { out: [pay0, pay1, pay2, 0, refund], next: { paid0: m.paid0 || pay0, paid1: m.paid1 || pay1 } };
   },
 };
@@ -123,7 +123,7 @@ latch paid1 = paid1 | pay1
 out pay0 = accepted & ok0
 out pay1 = InOrder(paid0, ok1)
 out pay2 = AfterDue(InOrder(paid1, ok2))
-out refund = expired & !pay0 & !pay1 & !pay2
+out refund = expired & !pay2
 `;
     expect(C.compile(grant).netlistHex).to.equal(C.compile(tpl('grant-milestones')).netlistHex);
     const free = `chip F
@@ -131,7 +131,7 @@ latch paid0 = paid0 | pay0
 latch objected = objected | object
 out pay0 = accepted & ok0
 out pay1 = paid0 & SilenceIsYes(ok1, objected | object)
-out refund = expired & !pay0 & !pay1
+out refund = expired & !pay1
 `;
     expect(C.compile(free).netlistHex).to.equal(C.compile(tpl('freelance-draft-signoff')).netlistHex);
     // a user block is inlined too, and may override a library block name

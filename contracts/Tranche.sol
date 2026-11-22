@@ -57,6 +57,7 @@ contract Tranche is ReentrancyGuard, EIP712 {
         uint8 okMask;
         State state;
         uint32 objections;
+        bool objectPending;
     }
 
     /// What the terms hash covers, in this exact field order.
@@ -89,6 +90,8 @@ contract Tranche is ReentrancyGuard, EIP712 {
     uint256 public constant STEP_GAS = 3_000_000;
     uint256 public constant SEND_GAS = 500_000;
     uint256 public constant OWNER_GAS = 50_000;
+    /// Gas that must be left before a beat starts, so nobody can starve the chip call (63/64 rule).
+    uint256 public constant STEP_MIN = STEP_GAS + STEP_GAS / 63 + 20_000;
     uint256 public constant RESCUE_DELAY = 180 days;
     uint256 public constant MAX_TERM = 5 * 365 days;
     uint256 public constant MAX_QUIET = 365 days;
@@ -128,6 +131,7 @@ contract Tranche is ReentrancyGuard, EIP712 {
     event Refunded(uint256 indexed id, uint256 amount);
     event Closed(uint256 indexed id);
     event Credited(address indexed to, address indexed token, uint256 amount);
+    event CreditWithdrawn(address indexed to, address indexed token, uint256 amount);
     event Rescued(uint256 indexed id, uint256 amount);
 
     // ------------------------------------------------------------ constructor
@@ -179,6 +183,7 @@ contract Tranche is ReentrancyGuard, EIP712 {
 
         // Dry run: the chip must answer once with every input at 0.
         {
+            require(gasleft() >= STEP_MIN, "need more gas");
             bytes memory zeroIn = new bytes(2);
             (bool ok,,) = _tryStep(p.processor, p.circuitId, d.chipState, zeroIn, _bytesFor(nState));
             require(ok, "chip does not run");
@@ -200,6 +205,7 @@ contract Tranche is ReentrancyGuard, EIP712 {
     function _checkTerms(DealParams calldata p) internal view {
         require(p.payee != address(0), "payee is zero");
         require(p.payee != msg.sender, "payee is payer");
+        require(p.payee != address(this), "payee is escrow");
         require(tokenAllowed[p.token], "token not allowed");
         uint256 total;
         for (uint256 i = 0; i < 4; i++) {
@@ -251,7 +257,7 @@ contract Tranche is ReentrancyGuard, EIP712 {
         require(block.timestamp < d.expiry, "deal expired");
         d.state = State.Active;
         emit Accepted(id);
-        _run(id, false);
+        _run(id);
     }
 
     function declareDone(uint256 id, address target) external nonReentrant {
@@ -262,12 +268,12 @@ contract Tranche is ReentrancyGuard, EIP712 {
         d.doneAt = uint64(block.timestamp);
         d.target = target;
         emit DoneDeclared(id, target);
-        _run(id, false);
+        _run(id);
     }
 
     function poke(uint256 id) external nonReentrant {
         require(deals[id].state == State.Active, "not active");
-        _run(id, false);
+        _run(id);
     }
 
     /// Last resort for a broken processor: after expiry plus 180 days, if the chip
@@ -276,7 +282,8 @@ contract Tranche is ReentrancyGuard, EIP712 {
         Deal storage d = deals[id];
         require(d.state == State.Active, "not active");
         require(block.timestamp >= uint256(d.expiry) + RESCUE_DELAY, "too early");
-        (bool ok,,) = _tryStep(d.processor, d.circuitId, d.chipState, _inputs(d, false), _bytesFor(d.nState));
+        require(gasleft() >= STEP_MIN, "need more gas");
+        (bool ok,,) = _tryStep(d.processor, d.circuitId, d.chipState, _inputs(d), _bytesFor(d.nState));
         require(!ok, "chip still works");
         uint256 amount = _unpaid(d);
         d.state = State.Closed;
@@ -289,6 +296,7 @@ contract Tranche is ReentrancyGuard, EIP712 {
         uint256 amount = credit[msg.sender][token];
         require(amount > 0, "no credit");
         credit[msg.sender][token] = 0;
+        emit CreditWithdrawn(msg.sender, token, amount);
         IERC20(token).safeTransfer(msg.sender, amount);
     }
 
@@ -308,7 +316,7 @@ contract Tranche is ReentrancyGuard, EIP712 {
         confirmCount[id][part] = n;
         emit Confirmed(id, part, signer);
         if (n >= d.threshold) _setOk(id, part);
-        _run(id, false);
+        _run(id);
     }
 
     /// Anyone may submit a confirmer's signed objection. Once per confirmer. The chip
@@ -322,7 +330,7 @@ contract Tranche is ReentrancyGuard, EIP712 {
         objectedBy[id][signer] = true;
         _setObjection(id);
         emit Objected(id, signer);
-        _run(id, true);
+        _run(id);
     }
 
     /// The EIP-712 digest a confirmer signs for "part is done".
@@ -349,6 +357,7 @@ contract Tranche is ReentrancyGuard, EIP712 {
 
     function _setObjection(uint256 id) internal {
         deals[id].objections += 1;
+        deals[id].objectPending = true;
     }
 
     // ------------------------------------------------------------------ views
@@ -363,29 +372,32 @@ contract Tranche is ReentrancyGuard, EIP712 {
 
     /// The 10 input pins as the next beat would see them (2 bytes, LSB-first).
     function inputsNow(uint256 id) external view returns (bytes memory) {
-        return _inputs(deals[id], false);
+        return _inputs(deals[id]);
     }
 
     /// Dry run of the next beat with no new objection. ok is false if the chip fails.
     function previewBeat(uint256 id) external view returns (bool ok, bytes memory outputs, bytes memory newState) {
         Deal storage d = deals[id];
-        (ok, newState, outputs) = _tryStep(d.processor, d.circuitId, d.chipState, _inputs(d, false), _bytesFor(d.nState));
+        (ok, newState, outputs) = _tryStep(d.processor, d.circuitId, d.chipState, _inputs(d), _bytesFor(d.nState));
     }
 
     // ------------------------------------------------------------ running beats
 
-    function _run(uint256 id, bool objectFirst) internal {
+    function _run(uint256 id) internal {
         Deal storage d = deals[id];
-        bool obj = objectFirst;
         for (uint256 beat = 0; beat < MAX_BEATS && d.state == State.Active; beat++) {
-            bytes memory inp = _inputs(d, obj);
-            obj = false;
+            if (gasleft() < STEP_MIN) {
+                if (beat == 0) revert("need more gas");
+                return;
+            }
+            bytes memory inp = _inputs(d);
             (bool ok, bytes memory ns, bytes memory outs) =
                 _tryStep(d.processor, d.circuitId, d.chipState, inp, _bytesFor(d.nState));
             if (!ok) {
                 emit ChipFailed(id);
                 return;
             }
+            d.objectPending = false; // the chip has now seen the objection
             bool changed = keccak256(ns) != keccak256(d.chipState);
             d.chipState = ns;
             emit Beat(id, inp, outs, ns);
@@ -411,14 +423,14 @@ contract Tranche is ReentrancyGuard, EIP712 {
         }
     }
 
-    function _inputs(Deal storage d, bool objectNow) internal view returns (bytes memory) {
+    function _inputs(Deal storage d) internal view returns (bytes memory) {
         uint256 v;
         if (d.state == State.Active || d.state == State.Closed) v |= 1; // accepted
         v |= uint256(d.okMask & 0x0F) << 1;
         if (d.target != address(0) && d.target.code.length > 0) v |= 1 << 5; // live
         if (block.timestamp >= d.dueAt) v |= 1 << 6; // due
         if (d.doneAt != 0 && block.timestamp >= uint256(d.doneAt) + d.quietWindow) v |= 1 << 7; // quiet
-        if (objectNow) v |= 1 << 8; // object
+        if (d.objectPending) v |= 1 << 8; // object
         if (block.timestamp >= d.expiry) v |= 1 << 9; // expired
         return abi.encodePacked(uint8(v), uint8(v >> 8));
     }
@@ -528,7 +540,7 @@ contract Tranche is ReentrancyGuard, EIP712 {
             }
         }
         if (success && size >= 32 && word != 0 && word <= type(uint160).max) who = address(uint160(word));
-        if (who == address(0)) who = feeRecipient;
+        if (who == address(0) || who == address(this)) who = feeRecipient;
     }
 
     /// Sends tokens. If the send fails (for example a blocked address) the amount
@@ -550,6 +562,8 @@ contract Tranche is ReentrancyGuard, EIP712 {
         }
         if (ok) ok = size == 0 ? token.code.length > 0 : (size >= 32 && word == 1);
         if (!ok) {
+            // A caller must not push payouts into credit by starving this call.
+            require(gasleft() >= SEND_GAS / 63, "need more gas");
             credit[to][token] += amount;
             emit Credited(to, token, amount);
         }

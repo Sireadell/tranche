@@ -5,4 +5,4 @@ latch paid1 = paid1 | pay1
 out pay0 = accepted & ok0
 out pay1 = paid0 & ok1
 out pay2 = paid1 & ok2 & due
-out refund = expired & !pay0 & !pay1 & !pay2
+out refund = expired & !pay2

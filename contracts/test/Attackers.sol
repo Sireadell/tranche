@@ -67,6 +67,11 @@ contract HostileProcessor is FlakyProcessor {
         if (m == 5) {
             revert(string(new bytes(50000)));
         }
+        if (m == 6) {
+            // an expensive but honest chip: burns about 2M gas, then answers normally
+            uint256 g = gasleft();
+            while (g - gasleft() < 2_000_000) {}
+        }
         require(!broken, "flaky: broken");
         (newState, outputs) = _stepInternal(id, state, inputs);
     }
@@ -90,6 +95,7 @@ contract HostileProcessor is FlakyProcessor {
                 return(0, 32)
             }
         }
+        if (m == 4) return msg.sender; // the escrow itself
         return _ownerOfInternal(id);
     }
 }
