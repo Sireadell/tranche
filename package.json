@@ -6,7 +6,10 @@
   "scripts": {
     "compile": "hardhat compile",
     "test": "hardhat test",
-    "test:fork": "hardhat test test/fork/equivalence.fork.js"
+    "test:fork": "hardhat test test/fork/equivalence.fork.js",
+    "proof": "hardhat run scripts/proof.js",
+    "proof:fork": "node scripts/proof-fork.js",
+    "app": "node serve.js"
   },
   "license": "MIT",
   "dependencies": {
