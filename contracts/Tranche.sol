@@ -3,12 +3,14 @@ pragma solidity 0.8.24;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
+import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {IProcessor, IFactory} from "./interfaces/ITapeout.sol";
 
 /// Tranche: many escrow deals in one contract. Money is released in parts exactly as a
 /// frozen TapeOut chip says. No owner, no admin, no pause, no upgrade.
-contract Tranche is ReentrancyGuard {
+contract Tranche is ReentrancyGuard, EIP712 {
     using SafeERC20 for IERC20;
 
     // ------------------------------------------------------------------ types
@@ -104,6 +106,11 @@ contract Tranche is ReentrancyGuard {
     // ---------------------------------------------------------------- storage
 
     uint256 public dealCount;
+    bytes32 public constant CONFIRM_TYPEHASH = keccak256("Confirm(uint256 dealId,uint8 part,bytes32 termsHash)");
+    bytes32 public constant OBJECT_TYPEHASH = keccak256("Object(uint256 dealId,bytes32 termsHash)");
+    mapping(uint256 => mapping(uint8 => mapping(address => bool))) public confirmedBy; // deal => part => signer
+    mapping(uint256 => mapping(uint8 => uint8)) public confirmCount; // deal => part => distinct signers
+    mapping(uint256 => mapping(address => bool)) public objectedBy; // deal => signer
     mapping(uint256 => Deal) internal deals;
     mapping(address => mapping(address => uint256)) public credit; // payee => token => amount
 
@@ -131,7 +138,7 @@ contract Tranche is ReentrancyGuard {
         address feeRecipient_,
         uint256 feeBps_,
         uint256 royaltyBps_
-    ) {
+    ) EIP712("Tranche", "1") {
         require(factory_ != address(0) && feeRecipient_ != address(0), "zero address");
         require(feeBps_ <= MAX_FEE_BPS, "fee too high");
         require(royaltyBps_ <= MAX_ROYALTY_BPS, "royalty too high");
@@ -285,8 +292,56 @@ contract Tranche is ReentrancyGuard {
         IERC20(token).safeTransfer(msg.sender, amount);
     }
 
-    // ------------------------------------------------- internal fact setters
-    // Called by confirm and object (added with the signature code).
+    // ------------------------------------------------ confirmations, objections
+
+    /// Anyone may submit a confirmer's signed "part is done". EIP-712 for normal
+    /// accounts, EIP-1271 for contract wallets. Each confirmer counts once per part.
+    function confirm(uint256 id, uint8 part, address signer, bytes calldata sig) external nonReentrant {
+        Deal storage d = deals[id];
+        require(d.state == State.Active, "not active");
+        require(part < 4, "bad part");
+        require(_isConfirmer(d, signer), "not a confirmer");
+        require(!confirmedBy[id][part][signer], "already confirmed");
+        require(SignatureChecker.isValidSignatureNow(signer, confirmDigest(id, part), sig), "bad signature");
+        confirmedBy[id][part][signer] = true;
+        uint8 n = confirmCount[id][part] + 1;
+        confirmCount[id][part] = n;
+        emit Confirmed(id, part, signer);
+        if (n >= d.threshold) _setOk(id, part);
+        _run(id, false);
+    }
+
+    /// Anyone may submit a confirmer's signed objection. Once per confirmer. The chip
+    /// sees object = 1 on the first beat of this call only and decides what it means.
+    function object(uint256 id, address signer, bytes calldata sig) external nonReentrant {
+        Deal storage d = deals[id];
+        require(d.state == State.Active, "not active");
+        require(_isConfirmer(d, signer), "not a confirmer");
+        require(!objectedBy[id][signer], "already objected");
+        require(SignatureChecker.isValidSignatureNow(signer, objectDigest(id), sig), "bad signature");
+        objectedBy[id][signer] = true;
+        _setObjection(id);
+        emit Objected(id, signer);
+        _run(id, true);
+    }
+
+    /// The EIP-712 digest a confirmer signs for "part is done".
+    function confirmDigest(uint256 id, uint8 part) public view returns (bytes32) {
+        return _hashTypedDataV4(keccak256(abi.encode(CONFIRM_TYPEHASH, id, part, deals[id].termsHash)));
+    }
+
+    /// The EIP-712 digest a confirmer signs for "I object".
+    function objectDigest(uint256 id) public view returns (bytes32) {
+        return _hashTypedDataV4(keccak256(abi.encode(OBJECT_TYPEHASH, id, deals[id].termsHash)));
+    }
+
+    function _isConfirmer(Deal storage d, address who) internal view returns (bool) {
+        uint256 n = d.confirmers.length;
+        for (uint256 i = 0; i < n; i++) {
+            if (d.confirmers[i] == who) return true;
+        }
+        return false;
+    }
 
     function _setOk(uint256 id, uint8 part) internal {
         deals[id].okMask |= uint8(1 << part);

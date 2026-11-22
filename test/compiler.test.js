@@ -10,13 +10,13 @@ const tpl = (n) => fs.readFileSync(path.join(__dirname, '..', 'lib', 'templates'
 const refs = {
   'hackathon-halves': (i, m) => {
     const pay0 = i.accepted;
-    const pay1 = m.paid0 && (i.ok1 || (i.live && i.quiet && !m.objected));
+    const pay1 = m.paid0 && (i.ok1 || (i.live && i.quiet && !m.objected && !i.object));
     const refund = i.expired && !pay1;
     return { out: [pay0, pay1, 0, 0, refund], next: { paid0: m.paid0 || pay0, objected: m.objected || i.object } };
   },
   'freelance-draft-signoff': (i, m) => {
     const pay0 = i.accepted && i.ok0;
-    const pay1 = m.paid0 && (i.ok1 || (i.quiet && !m.objected));
+    const pay1 = m.paid0 && (i.ok1 || (i.quiet && !m.objected && !i.object));
     const refund = i.expired && !pay0 && !pay1;
     return { out: [pay0, pay1, 0, 0, refund], next: { paid0: m.paid0 || pay0, objected: m.objected || i.object } };
   },
@@ -113,7 +113,7 @@ describe('rule compiler', () => {
 latch paid0 = paid0 | pay0
 latch objected = objected | object
 out pay0 = accepted
-out pay1 = paid0 & LiveOrConfirmed(ok1, objected)
+out pay1 = paid0 & LiveOrConfirmed(ok1, objected | object)
 out refund = expired & !pay1
 `;
     expect(C.compile(withBlocks).netlistHex).to.equal(C.compile(tpl('hackathon-halves')).netlistHex);
@@ -130,7 +130,7 @@ out refund = expired & !pay0 & !pay1 & !pay2
 latch paid0 = paid0 | pay0
 latch objected = objected | object
 out pay0 = accepted & ok0
-out pay1 = paid0 & SilenceIsYes(ok1, objected)
+out pay1 = paid0 & SilenceIsYes(ok1, objected | object)
 out refund = expired & !pay0 & !pay1
 `;
     expect(C.compile(free).netlistHex).to.equal(C.compile(tpl('freelance-draft-signoff')).netlistHex);

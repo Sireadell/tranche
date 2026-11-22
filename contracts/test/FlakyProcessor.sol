@@ -21,7 +21,7 @@ contract FlakyProcessor is MockProcessor {
         ownerMode = m;
     }
 
-    function ownerOf(uint256 id) external view override returns (address) {
+    function ownerOf(uint256 id) external view virtual override returns (address) {
         if (ownerMode == 1) revert("flaky: no owner");
         if (ownerMode == 2) return address(0);
         return _ownerOfInternal(id);
@@ -30,6 +30,7 @@ contract FlakyProcessor is MockProcessor {
     function step(uint256 id, bytes calldata state, bytes calldata inputs)
         external
         view
+        virtual
         override
         returns (bytes memory newState, bytes memory outputs)
     {
