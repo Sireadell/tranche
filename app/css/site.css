@@ -140,3 +140,6 @@ textarea.rule { min-height: 220px; line-height: 1.5; resize: vertical; }
 details { margin: 8px 0; }
 summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
 .status-line { font-weight: 700; margin: 8px 0; }
+
+.two > * { min-width: 0; }
+.panel { overflow-wrap: anywhere; }

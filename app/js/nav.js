@@ -1,6 +1,6 @@
 // Marks the page you are on, and shows pages that are not built yet as plain text.
 // Add a page name to BUILT when its file exists.
-const BUILT = new Set([]);
+const BUILT = new Set(['make.html']);
 const here = location.pathname.split('/').pop() || 'index.html';
 const nav = document.querySelector('.site-nav');
 if (nav) {

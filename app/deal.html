@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deal | Tranche</title>
+<meta name="description" content="One deal: the terms in words, where the money is, what happened, and the buttons for your role.">
+<link rel="stylesheet" href="css/site.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header class="site-head"><div class="wrap">
+  <a class="brand" href="index.html">Tranche</a>
+  <nav class="site-nav" aria-label="Main">
+    <a href="index.html">Home</a>
+    <a href="test.html">Test a chip</a>
+    <a data-optional="1" href="make.html">Make a deal</a>
+    <a href="library.html">Library</a>
+  </nav>
+</div></header>
+
+<main>
+<section style="padding-bottom:24px"><div class="wrap">
+  <p class="kicker">Deal</p>
+  <h1 id="title">Deal</h1>
+  <p id="state-line" class="status-line" role="status"></p>
+  <div id="actor-bar"></div>
+  <p id="chain-error" class="err" role="alert" hidden></p>
+</div></section>
+
+<section class="band" style="padding-top:32px" id="body" hidden><div class="wrap two">
+  <div class="panel">
+    <h2>Terms in words</h2>
+    <dl class="facts" id="terms"></dl>
+    <h3 style="margin-top:20px">Where the money is</h3>
+    <div class="table-wrap"><table class="mini"><thead><tr><th>Part</th><th class="num">Amount</th><th>Status</th><th>Confirmations</th></tr></thead><tbody id="parts"></tbody></table></div>
+  </div>
+  <div class="panel">
+    <h2>What you can do</h2>
+    <p class="hint" id="role-line"></p>
+    <div class="row" id="actions"></div>
+    <p id="action-msg" class="hint" role="status"></p>
+    <p><a id="confirm-link" href="#">Judges: sign on the Confirm page</a></p>
+    <details>
+      <summary>Local demo clock (test chain only)</summary>
+      <p class="hint">The test chain has its own clock. These buttons move it forward so you can see the quiet window and the end date happen. A real chain has no such buttons.</p>
+      <div class="row" id="clock"></div>
+    </details>
+    <h2 style="margin-top:24px">What happened</h2>
+    <ol class="log" id="timeline"></ol>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Guarantees</h2>
+  <p>Chip Check on the exact chip this deal uses, read from the chain.</p>
+  <div id="report"><p class="hint">Waiting for the deal.</p></div>
+</div></section>
+</main>
+
+<footer class="site-foot"><div class="wrap">
+  <p>Local test chain, fake dollars. Nothing here is real money.</p>
+</div></footer>
+<script type="module" src="js/nav.js"></script>
+<script type="module" src="js/deal-page.js"></script>
+</body>
+</html>

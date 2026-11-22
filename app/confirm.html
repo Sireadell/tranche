@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confirm | Tranche</title>
+<meta name="description" content="For confirmers: sign that a part is done, or that you object. Signing is free and moves no money.">
+<link rel="stylesheet" href="css/site.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header class="site-head"><div class="wrap">
+  <a class="brand" href="index.html">Tranche</a>
+  <nav class="site-nav" aria-label="Main">
+    <a href="index.html">Home</a>
+    <a href="test.html">Test a chip</a>
+    <a data-optional="1" href="make.html">Make a deal</a>
+    <a href="library.html">Library</a>
+  </nav>
+</div></header>
+
+<main>
+<section style="padding-bottom:24px"><div class="wrap">
+  <p class="kicker">Confirmers</p>
+  <h1>Confirm</h1>
+  <p>Say that a part is done, or that you object. Signing is a free message in your wallet. It moves no money. Anyone can send your signed message to the deal, so you do not need to pay anything either.</p>
+  <p><a id="deal-link" href="#">Back to the deal</a></p>
+  <div id="actor-bar"></div>
+  <p id="chain-error" class="err" role="alert" hidden></p>
+</div></section>
+
+<section class="band" style="padding-top:32px" id="body" hidden><div class="wrap two">
+  <div class="panel">
+    <h2>1. Sign</h2>
+    <p id="who" class="hint"></p>
+    <label for="what">What are you saying</label>
+    <select id="what"></select>
+    <p class="row" style="margin-top:12px"><button class="btn primary" id="sign" type="button">Sign this</button></p>
+    <p id="sign-msg" class="hint" role="status"></p>
+    <label for="sig-out">Your signed message</label>
+    <textarea id="sig-out" class="rule" readonly style="min-height:120px" placeholder="Your signature shows here after you sign."></textarea>
+    <p class="row" style="margin-top:12px"><button class="btn" id="submit-signed" type="button" disabled>Send it to the deal</button></p>
+    <p class="hint">Sending is done by anyone, not only you. Copy the message to someone else if you like.</p>
+  </div>
+  <div class="panel">
+    <h2>2. Or send someone else's signed message</h2>
+    <p class="hint">Paste a signed message you were given.</p>
+    <label for="paste">Signed message</label>
+    <textarea id="paste" class="rule" style="min-height:120px"></textarea>
+    <p class="row" style="margin-top:12px"><button class="btn" id="submit-pasted" type="button">Send it to the deal</button></p>
+    <p id="submit-msg" class="hint" role="status"></p>
+    <h3 style="margin-top:20px">Where confirmations stand</h3>
+    <div class="table-wrap"><table class="mini"><thead><tr><th>Part</th><th>Confirmed so far</th></tr></thead><tbody id="stand"></tbody></table></div>
+  </div>
+</div></section>
+</main>
+
+<footer class="site-foot"><div class="wrap">
+  <p>Local test chain, fake dollars. Nothing here is real money.</p>
+</div></footer>
+<script type="module" src="js/nav.js"></script>
+<script type="module" src="js/confirm-page.js"></script>
+</body>
+</html>

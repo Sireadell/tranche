@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make a deal | Tranche</title>
+<meta name="description" content="Set up a deal paid in parts: pick a rule, name the people, put the money in. Runs on the local test chain.">
+<link rel="stylesheet" href="css/site.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header class="site-head"><div class="wrap">
+  <a class="brand" href="index.html">Tranche</a>
+  <nav class="site-nav" aria-label="Main">
+    <a href="index.html">Home</a>
+    <a href="test.html">Test a chip</a>
+    <a data-optional="1" href="make.html">Make a deal</a>
+    <a href="library.html">Library</a>
+  </nav>
+</div></header>
+
+<main>
+<section style="padding-bottom:24px"><div class="wrap">
+  <p class="kicker">Payer's page</p>
+  <h1>Make a deal</h1>
+  <p>Pick a rule, name who gets paid and who confirms, and put the money in. This copy runs on a local test chain with fake dollars, so you can try everything.</p>
+  <div id="actor-bar"></div>
+  <p id="chain-error" class="err" role="alert" hidden></p>
+</div></section>
+
+<section class="band" style="padding-top:32px"><div class="wrap two" id="form-wrap">
+  <div class="panel">
+    <h2>1. The rule</h2>
+    <label for="template">Rule</label>
+    <select id="template"></select>
+    <p id="template-what" class="hint"></p>
+    <h3 style="margin-top:20px">Chip Check</h3>
+    <div id="check-box"><p class="hint">Checking...</p></div>
+  </div>
+
+  <div class="panel">
+    <h2>2. The terms</h2>
+    <label for="payee">Who gets paid</label>
+    <select id="payee"></select>
+    <h3 style="margin-top:20px">Money in each part (dollars)</h3>
+    <div id="amounts" class="row"></div>
+    <h3 style="margin-top:20px">Who confirms</h3>
+    <div id="judges"></div>
+    <label for="threshold">How many must say yes</label>
+    <select id="threshold"><option>1</option><option selected>2</option><option>3</option></select>
+    <h3 style="margin-top:20px">Dates (days from now)</h3>
+    <div class="row">
+      <div style="flex:1 1 110px"><label for="due">Due date</label><input type="number" id="due" min="0" value="30"></div>
+      <div style="flex:1 1 110px"><label for="quiet">Quiet window</label><input type="number" id="quiet" min="0" value="7"></div>
+      <div style="flex:1 1 110px"><label for="expiry">End date</label><input type="number" id="expiry" min="1" value="90"></div>
+    </div>
+    <p class="hint">After the end date, anything unpaid goes back to the payer.</p>
+    <p style="margin-top:20px"><button class="btn primary" id="create" type="button" disabled>Create the deal</button></p>
+    <p id="create-hint" class="hint" role="status"></p>
+    <ol class="log" id="steps"></ol>
+    <p id="result" class="status-line" role="status"></p>
+  </div>
+</div></section>
+</main>
+
+<footer class="site-foot"><div class="wrap">
+  <p>Creating a deal tapes the rule out as a chip, approves the dollars, and puts them in the escrow. All three happen on the local test chain.</p>
+</div></footer>
+<script type="module" src="js/nav.js"></script>
+<script type="module" src="js/make-page.js"></script>
+</body>
+</html>

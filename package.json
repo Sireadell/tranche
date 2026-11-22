@@ -6,10 +6,12 @@
   "scripts": {
     "compile": "hardhat compile",
     "test": "hardhat test",
-    "test:fork": "hardhat test test/fork/equivalence.fork.js",
+    "test:fork": "node scripts/run-fork.js",
     "proof": "hardhat run scripts/proof.js",
     "proof:fork": "node scripts/proof-fork.js",
-    "app": "node serve.js"
+    "app": "node serve.js",
+    "demo": "node scripts/demo.js",
+    "test:e2e": "node test/e2e/halves.e2e.js"
   },
   "license": "MIT",
   "dependencies": {
