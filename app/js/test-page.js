@@ -6,6 +6,7 @@ import { tryCompile, LIMITS } from '/lib/compiler.js';
 import { INPUT_PINS, OUTPUT_PINS } from '/lib/pins.js';
 import { makeEngine, makeModel, checkChip, FACTS, FBIT, describeStep } from '/lib/check.js';
 import { loadWithRefs, loadCircuit } from '/lib/chain.js';
+import { showWiring } from './wiring.js';
 import { step as simStep, zeroState } from '/lib/sim.js';
 
 const FEE_BPS = 30n;
@@ -76,6 +77,9 @@ function applyRule() {
   }
   errBox.hidden = true;
   $('rule-status').textContent = `Compiles to ${res.nNand} gates and ${res.nLatch} memory cells (limit ${LIMITS.latches} memory cells).`;
+  const names = {};
+  (res.latchNames || []).forEach((n) => (names[res.signals[n]] = n));
+  S.names = names;
   setChip({ label: res.name || 'Your rule', netlistHex: res.netlistHex });
 }
 
@@ -91,6 +95,7 @@ function setChip(chip, resolver) {
   used.forEach((k, i) => (S.amounts[k] = (S.defaultAmounts && S.defaultAmounts[i]) || 500));
   buildAmounts();
   resetRun();
+  showWiring($('wiring'), engine.dec, S.names);
   runReport();
 }
 
@@ -344,7 +349,7 @@ function replay(steps, code) {
   } catch (e) {
     /* a link is a convenience only */
   }
-  $('run-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('run-panel').scrollIntoView({ block: 'start' });
 }
 
 // ---------- real chips from X Layer ----------
@@ -366,6 +371,7 @@ async function loadLive() {
       $('rule-status').textContent = `Live chip ${chip.id}: ${dec.nNand} gates, ${dec.nLatch} memory cells.`;
       $('rule-error').hidden = true;
       S.defaultAmounts = null;
+      S.names = {};
       setChip({ label: 'Live chip ' + chip.id, netlistHex: chip.netlist }, resolver);
     } else {
       status.textContent = base + ' It does not use the Tranche pin map (10 inputs, 5 outputs), so Chip Check does not apply. You can still run it beat by beat below.';

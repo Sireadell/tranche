@@ -9,17 +9,19 @@
 <link rel="icon" href="data:,">
 </head>
 <body>
+<a class="skip" href="#main">Skip to the page</a>
 <header class="site-head"><div class="wrap">
   <a class="brand" href="index.html">Tranche</a>
   <nav class="site-nav" aria-label="Main">
     <a href="index.html">Home</a>
     <a href="test.html">Test a chip</a>
     <a data-optional="1" href="make.html">Make a deal</a>
+    <a href="organisers.html">For organisers</a>
     <a href="library.html">Library</a>
   </nav>
 </div></header>
 
-<main>
+<main id="main" tabindex="-1">
 <section style="padding-bottom:24px"><div class="wrap">
   <p class="kicker">Free, on your computer, no wallet</p>
   <h1>Test a chip</h1>
@@ -77,6 +79,12 @@
 </div></section>
 
 <section><div class="wrap">
+  <h2>Wiring picture</h2>
+  <p>The chip drawn from its own bytes. Pins on the left, then gates (NAND) and memory cells (LATCH, orange). A dashed line is what a memory cell stores for the next beat. Output pins are named on the right.</p>
+  <div id="wiring"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
   <h2>Chip Check</h2>
   <p>A free safety report. It tries every way the deal can unfold, not just the one you clicked, and answers seven plain questions. Where an answer is worrying it gives an example you can replay above.</p>
   <div id="report"><p class="hint">Waiting for a valid rule.</p></div>

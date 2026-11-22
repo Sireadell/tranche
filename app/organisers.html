@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For organisers | Tranche</title>
+<meta name="description" content="How an organiser pays a winner in parts with Tranche: what it costs, how the winner checks the deal first, and three stories of how a payout plays out.">
+<link rel="stylesheet" href="css/site.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="site-head"><div class="wrap">
+  <a class="brand" href="index.html">Tranche</a>
+  <nav class="site-nav" aria-label="Main">
+    <a href="index.html">Home</a>
+    <a href="test.html">Test a chip</a>
+    <a data-optional="1" href="make.html">Make a deal</a>
+    <a href="organisers.html">For organisers</a>
+    <a href="library.html">Library</a>
+  </nav>
+</div></header>
+
+<main id="main" tabindex="-1">
+<section class="hero"><div class="wrap">
+  <p class="kicker">For organisers, clients and funds</p>
+  <h1>Pay in parts without a fight later.</h1>
+  <p class="lede">You put the whole prize in once. Each part is released by a rule that both sides read and tested before anyone agreed. If the deal goes quiet, the rule still ends in a payout or a refund.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>What it costs</h2>
+  <p>The fee is a small slice of each part, taken only when that part is paid. It comes out of the part, so the person being paid receives the rest. Refunds and cancelled deals cost nothing.</p>
+  <div class="panel" style="max-width:640px">
+    <label for="calc-amount">Amount in one part (dollars)</label>
+    <input type="number" id="calc-amount" min="0" step="1" value="500" inputmode="numeric">
+    <label for="calc-parts">Number of parts paid</label>
+    <input type="number" id="calc-parts" min="1" max="4" step="1" value="2" inputmode="numeric">
+    <div class="table-wrap" style="margin-top:16px"><table class="mini"><tbody id="calc-out"></tbody></table></div>
+  </div>
+  <p class="hint" style="margin-top:12px">Planned launch values: 0.30% to Tranche and 0.10% to the person who made the chip. Both are fixed in the contract and capped in code, so they cannot be raised later.</p>
+  <h3 style="margin-top:28px">Why would an organiser pay it?</h3>
+  <p>You do not pay it, the part does. What you get for it is the thing a direct message cannot give you: the money is already in the escrow, so the winner believes you, and a rule decides when it moves, so you are not the one who has to say yes or no under pressure. If you want the winner to receive the full prize, add the fee on top when you set the amounts.</p>
+</div></section>
+
+<section><div class="wrap">
+  <h2>How a winner checks before accepting</h2>
+  <ol class="not-list">
+    <li>Open the deal link you were sent. The terms are written out in words: who is paid, how much per part, who confirms, and the dates.</li>
+    <li>Look at the money line. The full amount is already in the escrow before you do anything.</li>
+    <li>Read Chip Check on the same page. It answers seven plain questions, for example whether money can get stuck after the end date, and whether a part can be paid without the right yes.</li>
+    <li>Try it yourself on the <a href="test.html">Test a chip</a> page. Press the same buttons the real deal will see and watch where the money goes. It needs no wallet.</li>
+    <li>Accept only when every path you care about pays the way you expect. Accepting is the one step that starts the deal.</li>
+  </ol>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Three stories</h2>
+  <p>These are the same three the one-command proof runs. Amounts are for two parts of 500 and a launch fee of 0.30%, with 0.10% to the chip maker.</p>
+  <div class="cards">
+    <article class="card">
+      <h3>Halves</h3>
+      <p>The winner accepts and 500 is paid at once, minus the slice. Two of three judges sign that the project is live. The other 500 is paid.</p>
+      <p class="meta">Winner receives 996.00 in all</p>
+    </article>
+    <article class="card">
+      <h3>Ghosted</h3>
+      <p>The judges never answer. The winner says done and names the live address. The quiet window passes and nobody objected, so anyone can press check now and the second half is paid.</p>
+      <p class="meta">Winner receives 996.00 in all</p>
+    </article>
+    <article class="card">
+      <h3>Expired</h3>
+      <p>A judge objects, so silence can no longer pay. Nobody confirms. The end date passes, and the unpaid 500 goes back to the organiser with no fee.</p>
+      <p class="meta">Winner 498.00, organiser refunded 500.00</p>
+    </article>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>What this is not</h2>
+  <ul class="not-list">
+    <li>It does not judge quality. It knows who signed, what time it is, and whether code exists at an address.</li>
+    <li>Live code is not proof the product works. It is one fact among several, and the templates pair it with a quiet window and an objection.</li>
+    <li>It is not a court. An objection blocks the silence path. After that only the named confirmers, or the end date, decide.</li>
+    <li>You cannot change a deal after the winner accepts. If the terms are wrong, cancel before they accept and make a new one.</li>
+  </ul>
+  <p style="margin-top:20px"><a class="btn primary" href="test.html">Test a chip free</a></p>
+</div></section>
+</main>
+
+<footer class="site-foot"><div class="wrap">
+  <p>The calculator uses the same rounding as the contract: each slice is rounded down to the smallest unit of the dollar token.</p>
+</div></footer>
+<script type="module" src="js/nav.js"></script>
+<script type="module" src="js/organisers-page.js"></script>
+</body>
+</html>

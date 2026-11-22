@@ -1,5 +1,7 @@
 import { el, clear } from './dom.js';
 import { checkChip } from '/lib/check.js';
+import { showWiring } from './wiring.js';
+import { decode } from '/lib/sim.js';
 import { renderReport } from './report.js';
 import { connect, renderActor, signerFor, actorRole, roleOf, fmtUnits, chainNow, skipTime, plainError } from './local.js';
 
@@ -145,6 +147,7 @@ async function load() {
     try {
       const nl = await C.processor.netlist(d.circuitId);
       renderReport($('report'), checkChip(nl), () => {});
+      showWiring($('wiring'), decode(nl, 10, 5), {});
       load.reported = true;
     } catch (e) {
       clear($('report')).append(el('p', { class: 'err' }, 'Could not read the chip: ' + e.message));

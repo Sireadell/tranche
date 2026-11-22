@@ -143,3 +143,22 @@ summary { cursor: pointer; min-height: 44px; display: flex; align-items: center;
 
 .two > * { min-width: 0; }
 .panel { overflow-wrap: anywhere; }
+
+/* wiring picture */
+.wiring-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); padding: 6px; }
+svg.wiring { display: block; max-width: none; font: 11px var(--mono); }
+svg.wiring .w-edges path { stroke: #8b8576; }
+svg.wiring rect { fill: #fff; stroke: var(--ink); stroke-width: 1.2; }
+svg.wiring text { fill: var(--ink); }
+svg.wiring .w-pin rect { fill: #efe9da; stroke: var(--muted); }
+svg.wiring .w-latch rect { fill: #f3dfcf; stroke: var(--copper); stroke-width: 1.8; }
+svg.wiring .w-nand rect { fill: #fff; }
+svg.wiring .w-outline { stroke: var(--copper); stroke-width: 1.6; }
+svg.wiring .w-outtext { fill: var(--copper); font-weight: 700; }
+
+/* accessibility */
+.skip { position: absolute; left: 8px; top: -60px; z-index: 10; background: var(--ink); color: #fff; padding: 12px 16px; border-radius: 4px; }
+.skip:focus { top: 8px; color: #fff; }
+#deal-link, #confirm-link { display: inline-flex; align-items: center; min-height: 44px; }
+main:focus { outline: none; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }

@@ -2,7 +2,17 @@ import { el, clear, verdictClass, verdictWord } from './dom.js';
 import { TEMPLATES, loadTemplate } from './catalog.js';
 import { compile } from '/lib/compiler.js';
 import { BLOCKS, blockText } from '/lib/blocks.js';
+import { showWiring } from './wiring.js';
+import { decode } from '/lib/sim.js';
 import { checkChip, QUESTIONS } from '/lib/check.js';
+
+function wiringHost(c) {
+  const h = el('div');
+  const names = {};
+  c.latchNames.forEach((n) => (names[c.signals[n]] = n));
+  showWiring(h, decode(c.netlistHex, c.nIn, c.nOut), names);
+  return h;
+}
 
 async function renderTemplates() {
   const host = clear(document.getElementById('templates'));
@@ -19,6 +29,7 @@ async function renderTemplates() {
         el('p', null, t.what),
         el('p', { class: 'meta' }, `${c.nNand} gates, ${c.nLatch} memory cells. Made by Tranche. Deals using it: none yet. Royalties earned: none yet.`),
         el('details', null, el('summary', null, 'Rule text'), el('pre', { class: 'rule' }, text.trim())),
+        el('details', null, el('summary', null, 'Wiring picture'), wiringHost(c)),
         el('div', { class: 'table-wrap' },
           el('table', { class: 'mini' },
             el('thead', null, el('tr', null, el('th', null, 'Question'), el('th', null, 'Answer'))),

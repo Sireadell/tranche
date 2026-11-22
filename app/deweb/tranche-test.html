@@ -1,0 +1,2377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tranche: test a chip</title>
+<meta name="description" content="Run a payout rule on your own computer and see where the money goes. One file, no network.">
+<link rel="icon" href="data:,">
+<style>
+/* Tranche pages. One light theme, system fonts only, nothing loaded from outside. */
+:root {
+  --bg: #f6f3ec;
+  --surface: #fffdf8;
+  --ink: #1d1c19;
+  --muted: #5c5a52;
+  --line: #d9d3c4;
+  --accent: #173f5f;
+  --accent-ink: #ffffff;
+  --copper: #a8501c;
+  --bad: #9b2c1c;
+  --good: #1e5a46;
+  --warn: #8a5a00;
+  --mono: ui-monospace, 'Cascadia Mono', Consolas, 'Liberation Mono', Menlo, monospace;
+  --serif: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 17px/1.55 var(--sans);
+}
+h1, h2, h3 { font-family: var(--serif); font-weight: 700; line-height: 1.15; margin: 0 0 0.5em; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2rem, 5.5vw, 3.4rem); }
+h2 { font-size: clamp(1.45rem, 3.2vw, 2rem); }
+h3 { font-size: 1.2rem; }
+p { margin: 0 0 1em; max-width: 68ch; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { color: var(--copper); }
+code, pre, textarea.rule { font-family: var(--mono); font-size: 0.92rem; }
+:focus-visible { outline: 3px solid var(--copper); outline-offset: 2px; }
+
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+
+/* header */
+.site-head { background: var(--surface); border-bottom: 1px solid var(--line); }
+.site-head .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; padding-top: 6px; padding-bottom: 6px; }
+.brand { font-family: var(--serif); font-weight: 700; font-size: 1.5rem; color: var(--ink); text-decoration: none; padding: 8px 0; min-height: 44px; display: inline-flex; align-items: center; }
+.site-nav { display: flex; flex-wrap: wrap; gap: 0 18px; align-items: center; }
+.site-nav a, .site-nav span { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); text-decoration: none; border-bottom: 3px solid transparent; font-size: 0.98rem; }
+.site-nav span { color: var(--muted); }
+.site-nav a:hover { border-bottom-color: var(--line); color: var(--ink); }
+.site-nav a[aria-current='page'] { border-bottom-color: var(--copper); font-weight: 600; }
+
+/* buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 10px 20px;
+  font: 600 1rem var(--sans); color: var(--ink); background: var(--surface);
+  border: 1.5px solid var(--ink); border-radius: 4px; cursor: pointer; text-decoration: none;
+}
+.btn:hover { background: #efe9da; color: var(--ink); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { background: #0f2c44; color: var(--accent-ink); }
+.btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+.btn.small { min-height: 44px; padding: 8px 14px; font-size: 0.95rem; }
+
+/* sections: each does a different job, so each looks different */
+section { padding: 56px 0; }
+.hero { padding: 64px 0 56px; }
+.hero .lede { font-size: 1.22rem; max-width: 52ch; color: var(--ink); }
+.hero .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.band { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.kicker { font: 700 0.78rem var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--copper); margin: 0 0 10px; }
+.scene { font-family: var(--serif); font-size: 1.25rem; line-height: 1.45; border-left: 4px solid var(--copper); padding: 4px 0 4px 18px; max-width: 56ch; }
+
+/* cards */
+.cards { display: grid; gap: 16px; grid-template-columns: 1fr; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 20px; display: flex; flex-direction: column; gap: 6px; }
+.card h3 { margin-bottom: 0.2em; }
+.card p { margin: 0 0 6px; }
+.card .meta { font: 0.9rem var(--mono); color: var(--muted); }
+.card .go { margin-top: auto; padding-top: 10px; }
+
+/* tables */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font: 700 0.8rem var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); background: #f1ece0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* plain text status words, no pills */
+.s-ok { color: var(--good); font-weight: 700; }
+.s-bad { color: var(--bad); font-weight: 700; }
+.s-warn { color: var(--warn); font-weight: 700; }
+.s-note { color: var(--muted); font-weight: 700; }
+
+pre.rule { margin: 0; padding: 14px 16px; background: #1f2630; color: #e9edf2; border-radius: 4px; overflow-x: auto; line-height: 1.5; }
+
+dl.facts { display: grid; grid-template-columns: 1fr; gap: 2px 20px; margin: 0; }
+dl.facts dt { font-weight: 700; margin-top: 12px; }
+dl.facts dd { margin: 0; color: var(--muted); }
+
+.not-list { margin: 0; padding-left: 1.2em; max-width: 68ch; }
+.not-list li { margin-bottom: 8px; }
+
+.site-foot { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: 0.92rem; }
+.site-foot p { margin: 0 0 4px; }
+
+@media (min-width: 760px) {
+  body { font-size: 18px; }
+  .cards { grid-template-columns: repeat(3, 1fr); }
+  dl.facts { grid-template-columns: 220px 1fr; }
+  dl.facts dt { margin-top: 0; padding: 10px 0; border-top: 1px solid var(--line); }
+  dl.facts dd { padding: 10px 0; border-top: 1px solid var(--line); }
+  section { padding: 72px 0; }
+  .hero { padding: 96px 0 80px; }
+}
+
+/* ---------- test page ---------- */
+.two { display: grid; gap: 20px; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .two { grid-template-columns: 1fr 1fr; align-items: start; } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 18px; }
+.panel h2 { font-size: 1.3rem; }
+label { display: block; font-weight: 600; margin: 12px 0 4px; }
+select, input[type='text'], input[type='number'], textarea {
+  width: 100%; min-height: 44px; padding: 10px 12px; font: 1rem var(--sans); color: var(--ink);
+  background: #fff; border: 1.5px solid #9d9684; border-radius: 4px;
+}
+textarea.rule { min-height: 220px; line-height: 1.5; resize: vertical; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.row > * { flex: 0 1 auto; }
+.err { color: var(--bad); font-weight: 600; margin: 8px 0; }
+.hint { color: var(--muted); font-size: 0.95rem; }
+.pins { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.pin { font: 0.85rem var(--mono); padding: 4px 8px; border: 1.5px solid var(--line); border-radius: 3px; background: #fff; color: var(--muted); }
+.pin.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.pin.out.on { background: var(--copper); border-color: var(--copper); }
+.log { list-style: none; margin: 0; padding: 0; }
+.log li { padding: 10px 0; border-top: 1px solid var(--line); }
+.log li:first-child { border-top: 0; }
+.log .when { font-weight: 700; }
+.money { font-variant-numeric: tabular-nums; }
+.mini th, .mini td { padding: 6px 10px; }
+details { margin: 8px 0; }
+summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+.status-line { font-weight: 700; margin: 8px 0; }
+
+.two > * { min-width: 0; }
+.panel { overflow-wrap: anywhere; }
+
+/* wiring picture */
+.wiring-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); padding: 6px; }
+svg.wiring { display: block; max-width: none; font: 11px var(--mono); }
+svg.wiring .w-edges path { stroke: #8b8576; }
+svg.wiring rect { fill: #fff; stroke: var(--ink); stroke-width: 1.2; }
+svg.wiring text { fill: var(--ink); }
+svg.wiring .w-pin rect { fill: #efe9da; stroke: var(--muted); }
+svg.wiring .w-latch rect { fill: #f3dfcf; stroke: var(--copper); stroke-width: 1.8; }
+svg.wiring .w-nand rect { fill: #fff; }
+svg.wiring .w-outline { stroke: var(--copper); stroke-width: 1.6; }
+svg.wiring .w-outtext { fill: var(--copper); font-weight: 700; }
+
+/* accessibility */
+.skip { position: absolute; left: 8px; top: -60px; z-index: 10; background: var(--ink); color: #fff; padding: 12px 16px; border-radius: 4px; }
+.skip:focus { top: 8px; color: #fff; }
+#deal-link, #confirm-link { display: inline-flex; align-items: center; min-height: 44px; }
+main:focus { outline: none; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+
+</style>
+</head>
+<body>
+<header class="site-head"><div class="wrap"><span class="brand">Tranche</span><nav class="site-nav" aria-label="Main"><span>Test a chip, offline copy</span></nav></div></header>
+
+<footer class="site-foot"><div class="wrap"><p>Everything on this page runs on your own computer. This single file needs no network.</p></div></footer>
+<script>
+(function () {
+"use strict";
+const __mods = {}; const __cache = {};
+function __def(n, f) { __mods[n] = f; }
+function __req(n) { if (!__cache[n]) { const e = {}; __cache[n] = e; __mods[n](e, __req); } return __cache[n]; }
+__def('chain', function (__exp) { const no = async () => { throw new Error('Loading a chip from X Layer is not available in this offline copy.'); }; __exp.loadWithRefs = no; __exp.loadCircuit = no; });
+__def('pins', function (__exp, __req) {
+// Pin names and bit helpers. Shared by Node and the browser. Pins are LSB-first:
+// bit 0 of byte 0 is pin 0, bit 1 is pin 1, and so on.
+
+const INPUT_PINS = ['accepted', 'ok0', 'ok1', 'ok2', 'ok3', 'live', 'due', 'quiet', 'object', 'expired'];
+const OUTPUT_PINS = ['pay0', 'pay1', 'pay2', 'pay3', 'refund'];
+const N_IN = INPUT_PINS.length;
+const N_OUT = OUTPUT_PINS.length;
+
+const inputIndex = Object.fromEntries(INPUT_PINS.map((n, i) => [n, i]));
+const outputIndex = Object.fromEntries(OUTPUT_PINS.map((n, i) => [n, i]));
+
+const byteLen = (nBits) => Math.ceil(nBits / 8);
+
+/** Pack an array of 0/1 (or booleans) into LSB-first bytes. */
+function packBits(bits, nBits = bits.length) {
+  const out = new Uint8Array(byteLen(nBits));
+  for (let i = 0; i < nBits; i++) if (bits[i]) out[i >> 3] |= 1 << (i & 7);
+  return out;
+}
+
+/** Unpack LSB-first bytes into an array of n 0/1 values. */
+function unpackBits(bytes, n) {
+  const out = new Array(n);
+  for (let i = 0; i < n; i++) out[i] = (bytes[i >> 3] >> (i & 7)) & 1;
+  return out;
+}
+
+/** Pack a named object of input pins, for example {accepted: 1, ok1: true}. Missing pins are 0. */
+function packInputs(named) {
+  return packBits(INPUT_PINS.map((n) => (named[n] ? 1 : 0)), N_IN);
+}
+
+/** Read output bytes into a named object. */
+function unpackOutputs(bytes) {
+  const bits = unpackBits(bytes, N_OUT);
+  return Object.fromEntries(OUTPUT_PINS.map((n, i) => [n, bits[i]]));
+}
+
+function toBytes(x) {
+  if (x instanceof Uint8Array) return x;
+  if (typeof x === 'string') {
+    const h = x.startsWith('0x') ? x.slice(2) : x;
+    if (h.length % 2 || /[^0-9a-fA-F]/.test(h)) throw new Error('Not a hex string');
+    const out = new Uint8Array(h.length / 2);
+    for (let i = 0; i < out.length; i++) out[i] = parseInt(h.slice(2 * i, 2 * i + 2), 16);
+    return out;
+  }
+  throw new Error('Expected bytes or a hex string');
+}
+
+function toHex(bytes) {
+  let s = '0x';
+  for (const b of bytes) s += b.toString(16).padStart(2, '0');
+  return s;
+}
+
+__exp.INPUT_PINS = INPUT_PINS; __exp.OUTPUT_PINS = OUTPUT_PINS; __exp.N_IN = N_IN; __exp.N_OUT = N_OUT; __exp.inputIndex = inputIndex; __exp.outputIndex = outputIndex; __exp.byteLen = byteLen; __exp.packBits = packBits; __exp.unpackBits = unpackBits; __exp.packInputs = packInputs; __exp.unpackOutputs = unpackOutputs; __exp.toBytes = toBytes; __exp.toHex = toHex;
+});
+__def('sim', function (__exp, __req) {
+// Evaluator for TAP-02 netlists, byte-identical to the processor step().
+// Records: NAND = 0x00 a b (3-byte big-endian signal numbers), LATCH = 0x01 d,
+// REF = 0x02, processor(20), circuitId(8, big-endian), nIn(1), nOut(1), then nIn 3-byte signals.
+// Proved against the real X Layer processor on a fork (test/fork). A REF adds nOut(sub) signals and
+// carries the sub-circuit own state bits, placed in the parent state in record order.
+const { toBytes, byteLen } = __req('pins');
+
+const MAX_DEPTH = 8;
+
+const sig3 = (b, at) => (b[at] << 16) | (b[at + 1] << 8) | b[at + 2];
+
+function hexAddr(b, at) {
+  let s = '0x';
+  for (let i = 0; i < 20; i++) s += b[at + i].toString(16).padStart(2, '0');
+  return s;
+}
+
+function bigId(b, at) {
+  let v = 0n;
+  for (let i = 0; i < 8; i++) v = (v << 8n) | BigInt(b[at + i]);
+  return v;
+}
+
+/**
+ * Decode and check a netlist. resolver(processor, id) returns {netlist, nIn, nOut} and is
+ * only needed when the netlist has REF records. Returns
+ * {records, nIn, nOut, nSignals, nState, nNand, nLatch}.
+ */
+function decode(netlist, nIn, nOut, resolver, depth = 0) {
+  if (depth > MAX_DEPTH) throw new Error('REF nesting is too deep');
+  const b = toBytes(netlist);
+  const records = [];
+  let p = 0;
+  let sig = 2 + nIn;
+  let nState = 0;
+  let nNand = 0;
+  let nLatch = 0;
+  while (p < b.length) {
+    const tag = b[p];
+    if (tag === 0) {
+      if (p + 7 > b.length) throw new Error('Netlist ends in the middle of a NAND record');
+      const a = sig3(b, p + 1);
+      const c = sig3(b, p + 4);
+      if (a >= sig || c >= sig) throw new Error('A NAND gate reads a wire that does not exist yet');
+      records.push({ t: 'nand', a, b: c, sig });
+      p += 7;
+      sig += 1;
+      nNand++;
+    } else if (tag === 1) {
+      if (p + 4 > b.length) throw new Error('Netlist ends in the middle of a LATCH record');
+      records.push({ t: 'latch', d: sig3(b, p + 1), sig, stateBit: nState });
+      p += 4;
+      sig += 1;
+      nState += 1;
+      nLatch++;
+    } else if (tag === 2) {
+      if (p + 31 > b.length) throw new Error('Netlist ends in the middle of a REF record');
+      if (!resolver) throw new Error('This chip uses another chip (REF) and no resolver was given');
+      const processor = hexAddr(b, p + 1);
+      const id = bigId(b, p + 21);
+      const declIn = b[p + 29];
+      const declOut = b[p + 30];
+      const sub = resolver(processor, id);
+      if (!sub) throw new Error('Could not load the chip a REF record points at');
+      const subDec = decode(sub.netlist, sub.nIn, sub.nOut, resolver, depth + 1);
+      if (declIn !== sub.nIn || declOut !== sub.nOut) throw new Error('A REF record states the wrong pin counts for the chip it points at');
+      const need = 31 + 3 * sub.nIn;
+      if (p + need > b.length) throw new Error('Netlist ends in the middle of a REF record');
+      const ins = [];
+      for (let i = 0; i < sub.nIn; i++) {
+        const s = sig3(b, p + 31 + 3 * i);
+        if (s >= sig) throw new Error('A REF reads a wire that does not exist yet');
+        ins.push(s);
+      }
+      records.push({ t: 'ref', ins, sub: subDec, subOut: sub.nOut, sig, stateBit: nState });
+      p += need;
+      sig += sub.nOut;
+      nState += subDec.nState;
+    } else {
+      throw new Error('Unknown record type ' + tag);
+    }
+  }
+  if (sig - 2 - nIn < nOut) throw new Error('The chip has fewer gates than output pins');
+  for (const r of records) {
+    if (r.t === 'latch' && r.d >= sig) throw new Error('A LATCH reads a wire that does not exist');
+  }
+  return { records, nIn, nOut, nSignals: sig, nState, nNand, nLatch };
+}
+
+// Runs a decoded circuit. inBits and stBits are arrays of 0/1.
+function run(dec, inBits, stBits) {
+  const v = new Uint8Array(dec.nSignals);
+  v[1] = 1;
+  for (let i = 0; i < dec.nIn; i++) v[2 + i] = inBits[i];
+  const next = new Array(dec.nState).fill(0);
+  for (const r of dec.records) {
+    if (r.t === 'nand') v[r.sig] = (v[r.a] & v[r.b]) ^ 1;
+    else if (r.t === 'latch') v[r.sig] = stBits[r.stateBit];
+    else {
+      const sub = r.sub;
+      const subIn = r.ins.map((s) => v[s]);
+      const subSt = stBits.slice(r.stateBit, r.stateBit + sub.nState);
+      const res = run(sub, subIn, subSt);
+      for (let k = 0; k < r.subOut; k++) v[r.sig + k] = res.out[k];
+      for (let k = 0; k < sub.nState; k++) next[r.stateBit + k] = res.next[k];
+    }
+  }
+  for (const r of dec.records) if (r.t === 'latch') next[r.stateBit] = v[r.d];
+  const out = [];
+  for (let k = 0; k < dec.nOut; k++) out.push(v[dec.nSignals - dec.nOut + k]);
+  return { out, next, signals: v };
+}
+
+function bitsOf(bytes, n) {
+  const a = new Array(n);
+  for (let i = 0; i < n; i++) a[i] = (bytes[i >> 3] >> (i & 7)) & 1;
+  return a;
+}
+
+function bytesOf(bits) {
+  const o = new Uint8Array(byteLen(bits.length));
+  for (let i = 0; i < bits.length; i++) if (bits[i]) o[i >> 3] |= 1 << (i & 7);
+  return o;
+}
+
+/**
+ * One beat. Returns {state, outputs} as Uint8Array, same order and packing as the processor.
+ * Throws when lengths are wrong, as the processor does. The first argument may be a
+ * netlist (hex or bytes) or an already decoded circuit.
+ */
+function step(netlist, nIn, nOut, stateBytes, inputBytes, resolver) {
+  const dec = netlist && netlist.records ? netlist : decode(netlist, nIn, nOut, resolver);
+  const sb = toBytes(stateBytes);
+  const ib = toBytes(inputBytes);
+  if (ib.length !== byteLen(dec.nIn)) throw new Error('Input length is wrong');
+  if (sb.length !== byteLen(dec.nState)) throw new Error('State length is wrong');
+  const res = run(dec, bitsOf(ib, dec.nIn), bitsOf(sb, dec.nState));
+  return { state: bytesOf(res.next), outputs: bytesOf(res.out) };
+}
+
+/** Same as step but also returns every signal value, for drawing and replay. */
+function stepDetailed(dec, stateBytes, inputBytes) {
+  const res = run(dec, bitsOf(toBytes(inputBytes), dec.nIn), bitsOf(toBytes(stateBytes), dec.nState));
+  return { state: bytesOf(res.next), outputs: bytesOf(res.out), signals: res.signals };
+}
+
+function zeroState(dec) {
+  return new Uint8Array(byteLen(dec.nState));
+}
+
+/**
+ * Bytes of one REF record, as the real processor reads them (proved on a fork):
+ * 0x02, processor address (20), circuit id (8 bytes, big-endian), nIn (1), nOut (1),
+ * then one 3-byte signal number per sub-circuit input. Returns a hex string without 0x.
+ */
+function encodeRef(processor, id, nIn, nOut, wires) {
+  if (wires.length !== nIn) throw new Error('A REF needs one wire per input pin of the chip it uses');
+  if (nIn > 255 || nOut > 255) throw new Error('A REF can carry at most 255 pins each way');
+  const hx = (n, w) => BigInt(n).toString(16).padStart(w * 2, '0');
+  const addr = String(processor).toLowerCase().replace(/^0x/, '');
+  if (addr.length !== 40) throw new Error('The processor address must be 20 bytes');
+  return '02' + addr + hx(id, 8) + hx(nIn, 1) + hx(nOut, 1) + wires.map((w) => hx(w, 3)).join('');
+}
+
+__exp.decode = decode; __exp.step = step; __exp.stepDetailed = stepDetailed; __exp.zeroState = zeroState; __exp.encodeRef = encodeRef;
+});
+__def('blocks', function (__exp, __req) {
+// Reusable rule pieces. They are plain text, inlined by the compiler wherever they are
+// called, so a rule using a block compiles to the same bytes as the same rule written out.
+// Names such as quiet, live and due are the fixed input pins, visible inside every block.
+
+const BLOCKS = {
+  SilenceIsYes: {
+    params: ['ok', 'objected'],
+    body: 'ok | (quiet & !objected)',
+    about: 'Part is good when a confirmer said yes, or the quiet window passed and nobody objected.',
+    usedBy: ['freelance-draft-signoff'],
+  },
+  LiveOrConfirmed: {
+    params: ['ok', 'objected'],
+    body: 'ok | (live & quiet & !objected)',
+    about: 'Part is good when a confirmer said yes, or code is live, the quiet window passed and nobody objected.',
+    usedBy: ['hackathon-halves'],
+  },
+  InOrder: {
+    params: ['prevPaid', 'ok'],
+    body: 'prevPaid & ok',
+    about: 'Part can pay only after the part before it has paid.',
+    usedBy: ['grant-milestones'],
+  },
+  AfterDue: {
+    params: ['x'],
+    body: 'x & due',
+    about: 'Holds a condition back until the due date has passed.',
+    usedBy: ['grant-milestones'],
+  },
+};
+
+/** The block definition as rule text, ready to paste into a chip file. */
+function blockText(name) {
+  const b = BLOCKS[name];
+  if (!b) throw new Error('No block called ' + name);
+  return `block ${name}(${b.params.join(', ')}) = ${b.body}`;
+}
+
+__exp.BLOCKS = BLOCKS; __exp.blockText = blockText;
+});
+__def('compiler', function (__exp, __req) {
+// Rule language compiler: .chip text to a TapeOut netlist (NAND and LATCH records).
+// Same code runs in Node and the browser. Same text always gives the same bytes.
+const { INPUT_PINS, OUTPUT_PINS, N_IN, N_OUT, toHex } = __req('pins');
+const { BLOCKS } = __req('blocks');
+
+const LIMITS = { latches: 8, gates: 2000, lines: 200 };
+
+class CompileError extends Error {
+  constructor(line, message) {
+    super(line ? `Line ${line}: ${message}` : message);
+    this.name = 'CompileError';
+    this.line = line || 0;
+    this.plain = message;
+  }
+}
+
+const KEYWORDS = new Set(['chip', 'latch', 'out', 'block']);
+const PIN_SET = new Set(INPUT_PINS);
+const OUT_SET = new Set(OUTPUT_PINS);
+
+// ---------- tokens ----------
+
+function tokenize(text, line) {
+  const toks = [];
+  let i = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === ' ' || ch === '\t' || ch === '\r') {
+      i++;
+    } else if (ch === '#') {
+      break;
+    } else if (/[A-Za-z_]/.test(ch)) {
+      let j = i + 1;
+      while (j < text.length && /[A-Za-z0-9_]/.test(text[j])) j++;
+      toks.push({ k: 'name', v: text.slice(i, j) });
+      i = j;
+    } else if (/[0-9]/.test(ch)) {
+      let j = i + 1;
+      while (j < text.length && /[0-9]/.test(text[j])) j++;
+      const v = text.slice(i, j);
+      if (v !== '0' && v !== '1') throw new CompileError(line, `The only numbers allowed are 0 and 1, found ${v}`);
+      toks.push({ k: 'num', v });
+      i = j;
+    } else if ('=|^&!(),'.includes(ch)) {
+      toks.push({ k: 'sym', v: ch });
+      i++;
+    } else {
+      throw new CompileError(line, `Unexpected character "${ch}"`);
+    }
+  }
+  return toks;
+}
+
+// ---------- parser ----------
+
+class Parser {
+  constructor(toks, line) {
+    this.toks = toks;
+    this.i = 0;
+    this.line = line;
+  }
+  peek() {
+    return this.toks[this.i];
+  }
+  next() {
+    return this.toks[this.i++];
+  }
+  isSym(v) {
+    const t = this.peek();
+    return t && t.k === 'sym' && t.v === v;
+  }
+  expectSym(v, what) {
+    if (!this.isSym(v)) throw new CompileError(this.line, `Expected ${what || '"' + v + '"'}`);
+    this.i++;
+  }
+  expectName(what) {
+    const t = this.peek();
+    if (!t || t.k !== 'name') throw new CompileError(this.line, `Expected ${what}`);
+    this.i++;
+    return t.v;
+  }
+  atEnd() {
+    return this.i >= this.toks.length;
+  }
+  expr() {
+    let l = this.xor();
+    while (this.isSym('|')) {
+      this.i++;
+      l = { t: 'or', l, r: this.xor() };
+    }
+    return l;
+  }
+  xor() {
+    let l = this.and();
+    while (this.isSym('^')) {
+      this.i++;
+      l = { t: 'xor', l, r: this.and() };
+    }
+    return l;
+  }
+  and() {
+    let l = this.unary();
+    while (this.isSym('&')) {
+      this.i++;
+      l = { t: 'and', l, r: this.unary() };
+    }
+    return l;
+  }
+  unary() {
+    if (this.isSym('!')) {
+      this.i++;
+      return { t: 'not', e: this.unary() };
+    }
+    return this.atom();
+  }
+  atom() {
+    const t = this.peek();
+    if (!t) throw new CompileError(this.line, 'The rule ends too early, something is missing');
+    if (t.k === 'num') {
+      this.i++;
+      return { t: 'num', v: Number(t.v) };
+    }
+    if (t.k === 'name') {
+      this.i++;
+      if (KEYWORDS.has(t.v)) throw new CompileError(this.line, `"${t.v}" is a reserved word and cannot be used in a rule`);
+      if (this.isSym('(')) {
+        this.i++;
+        const args = [];
+        if (!this.isSym(')')) {
+          args.push(this.expr());
+          while (this.isSym(',')) {
+            this.i++;
+            args.push(this.expr());
+          }
+        }
+        this.expectSym(')', '")" to close the block call');
+        return { t: 'call', n: t.v, args, line: this.line };
+      }
+      return { t: 'name', n: t.v, line: this.line };
+    }
+    if (t.v === '(') {
+      this.i++;
+      const e = this.expr();
+      this.expectSym(')', '")" to close the bracket');
+      return e;
+    }
+    throw new CompileError(this.line, `Unexpected "${t.v}"`);
+  }
+  finish() {
+    if (!this.atEnd()) {
+      const t = this.peek();
+      throw new CompileError(this.line, `Unexpected "${t.v}" after the end of the rule`);
+    }
+  }
+}
+
+/**
+ * Parse text into {name, lines:[{kind, line, ...}]}. kind is latch, out or block.
+ */
+function parse(source) {
+  const rows = String(source).replace(/\r\n?/g, '\n').split('\n');
+  if (rows.length > LIMITS.lines) {
+    throw new CompileError(LIMITS.lines + 1, `A chip file can have at most ${LIMITS.lines} lines`);
+  }
+  let name = null;
+  const items = [];
+  for (let n = 0; n < rows.length; n++) {
+    const line = n + 1;
+    const toks = tokenize(rows[n], line);
+    if (toks.length === 0) continue;
+    const ps = new Parser(toks, line);
+    const head = ps.peek();
+    if (name === null) {
+      if (!(head.k === 'name' && head.v === 'chip')) {
+        throw new CompileError(line, 'The first line must be "chip" followed by a name, for example: chip MyDeal');
+      }
+      ps.i++;
+      name = ps.expectName('a name after "chip"');
+      ps.finish();
+      continue;
+    }
+    if (head.k !== 'name') throw new CompileError(line, `A line must start with latch, out or block, found "${head.v}"`);
+    if (head.v === 'chip') throw new CompileError(line, 'There can be only one "chip" line, at the top');
+    ps.i++;
+    if (head.v === 'latch') {
+      const nm = ps.expectName('a latch name');
+      if (KEYWORDS.has(nm)) throw new CompileError(line, `"${nm}" is a reserved word`);
+      ps.expectSym('=', '"=" after the latch name');
+      const e = ps.expr();
+      ps.finish();
+      items.push({ kind: 'latch', line, name: nm, expr: e });
+    } else if (head.v === 'out') {
+      const nm = ps.expectName('an output name');
+      if (!OUT_SET.has(nm)) {
+        throw new CompileError(line, `"${nm}" is not an output. The outputs are ${OUTPUT_PINS.join(', ')}`);
+      }
+      ps.expectSym('=', '"=" after the output name');
+      const e = ps.expr();
+      ps.finish();
+      items.push({ kind: 'out', line, name: nm, expr: e });
+    } else if (head.v === 'block') {
+      const nm = ps.expectName('a block name');
+      if (KEYWORDS.has(nm)) throw new CompileError(line, `"${nm}" is a reserved word`);
+      ps.expectSym('(', '"(" after the block name');
+      const params = [];
+      if (!ps.isSym(')')) {
+        params.push(ps.expectName('a parameter name'));
+        while (ps.isSym(',')) {
+          ps.i++;
+          params.push(ps.expectName('a parameter name'));
+        }
+      }
+      ps.expectSym(')', '")" after the parameters');
+      ps.expectSym('=', '"=" after the block header');
+      const e = ps.expr();
+      ps.finish();
+      items.push({ kind: 'block', line, name: nm, params, expr: e });
+    } else {
+      throw new CompileError(line, `A line must start with latch, out or block, found "${head.v}"`);
+    }
+  }
+  if (name === null) throw new CompileError(1, 'The file is empty. Start with "chip" and a name');
+  return { name, items };
+}
+
+// ---------- circuit graph with sharing and constant folding ----------
+
+const ZERO = 0;
+const ONE = 1;
+
+class Graph {
+  constructor(nLatch) {
+    this.nLatch = nLatch;
+    this.firstNand = 2 + N_IN + nLatch;
+    this.gates = []; // {a, b} for node id firstNand + index
+    this.index = new Map();
+  }
+  isGate(id) {
+    return id >= this.firstNand;
+  }
+  gate(id) {
+    return this.gates[id - this.firstNand];
+  }
+  nand(a, b) {
+    if (a === ZERO || b === ZERO) return ONE;
+    if (a === ONE && b === ONE) return ZERO;
+    if (a === ONE) return this.not(b);
+    if (b === ONE) return this.not(a);
+    if (a === b) return this.not(a);
+    return this.cons(Math.min(a, b), Math.max(a, b));
+  }
+  cons(a, b) {
+    const key = a + ',' + b;
+    let id = this.index.get(key);
+    if (id === undefined) {
+      id = this.firstNand + this.gates.length;
+      this.gates.push({ a, b });
+      this.index.set(key, id);
+    }
+    return id;
+  }
+  not(x) {
+    if (x === ZERO) return ONE;
+    if (x === ONE) return ZERO;
+    if (this.isGate(x)) {
+      const g = this.gate(x);
+      if (g.a === g.b) return g.a; // double NOT
+    }
+    return this.cons(x, x);
+  }
+  and(a, b) {
+    if (a === ZERO || b === ZERO) return ZERO;
+    if (a === ONE) return b;
+    if (b === ONE) return a;
+    if (a === b) return a;
+    const n = this.nand(a, b);
+    return this.not(n);
+  }
+  or(a, b) {
+    if (a === ONE || b === ONE) return ONE;
+    if (a === ZERO) return b;
+    if (b === ZERO) return a;
+    if (a === b) return a;
+    return this.nand(this.not(a), this.not(b));
+  }
+  xor(a, b) {
+    if (a === ZERO) return b;
+    if (b === ZERO) return a;
+    if (a === ONE) return this.not(b);
+    if (b === ONE) return this.not(a);
+    if (a === b) return ZERO;
+    const n = this.nand(a, b);
+    return this.nand(this.nand(a, n), this.nand(b, n));
+  }
+  depth(id, memo) {
+    if (!this.isGate(id)) return 0;
+    if (memo.has(id)) return memo.get(id);
+    const g = this.gate(id);
+    const d = 1 + Math.max(this.depth(g.a, memo), this.depth(g.b, memo));
+    memo.set(id, d);
+    return d;
+  }
+}
+
+// ---------- compile ----------
+
+/**
+ * Compile rule text. Returns
+ * {netlistHex, nIn, nOut, nNand, nLatch, signals, name, latchNames}.
+ * Throws CompileError with a plain message and a line number.
+ */
+function compile(source) {
+  const { name, items } = parse(source);
+
+  // Collect declarations.
+  const latches = [];
+  const latchIndex = new Map();
+  const outItem = new Map();
+  const blocks = new Map();
+  for (const [bn, b] of Object.entries(BLOCKS)) {
+    blocks.set(bn, { params: b.params, expr: parseBlockBody(b.body), line: 0, library: true });
+  }
+  const userBlocks = new Set();
+  for (const it of items) {
+    if (it.kind === 'latch') {
+      if (PIN_SET.has(it.name) || OUT_SET.has(it.name)) {
+        throw new CompileError(it.line, `"${it.name}" is already the name of a pin, pick another latch name`);
+      }
+      if (latchIndex.has(it.name)) throw new CompileError(it.line, `The latch "${it.name}" is written twice`);
+      latchIndex.set(it.name, latches.length);
+      latches.push(it);
+    } else if (it.kind === 'out') {
+      if (outItem.has(it.name)) throw new CompileError(it.line, `The output "${it.name}" is written twice`);
+      outItem.set(it.name, it);
+    } else {
+      if (userBlocks.has(it.name)) throw new CompileError(it.line, `The block "${it.name}" is written twice`);
+      if (PIN_SET.has(it.name) || OUT_SET.has(it.name)) {
+        throw new CompileError(it.line, `"${it.name}" is already the name of a pin, pick another block name`);
+      }
+      userBlocks.add(it.name);
+      blocks.set(it.name, { params: it.params, expr: it.expr, line: it.line });
+    }
+  }
+  for (const it of items) {
+    if (it.kind === 'block') {
+      const seen = new Set();
+      for (const p of it.params) {
+        if (seen.has(p)) throw new CompileError(it.line, `The parameter "${p}" is listed twice`);
+        seen.add(p);
+      }
+    }
+  }
+  if (latches.length > LIMITS.latches) {
+    throw new CompileError(latches[LIMITS.latches].line, `A chip can have at most ${LIMITS.latches} latches (memory cells), this has ${latches.length}`);
+  }
+  for (const [nm] of latchIndex) {
+    if (blocks.has(nm)) throw new CompileError(latches[latchIndex.get(nm)].line, `"${nm}" is already used as a block name`);
+  }
+
+  // Static check of every name and block call, in line order.
+  const checkExpr = (e, params, line) => {
+    switch (e.t) {
+      case 'num':
+        return;
+      case 'name':
+        if (params.has(e.n) || PIN_SET.has(e.n) || OUT_SET.has(e.n) || latchIndex.has(e.n)) return;
+        if (blocks.has(e.n)) throw new CompileError(e.line, `"${e.n}" is a block, write it with brackets like ${e.n}(...)`);
+        throw new CompileError(e.line, `Unknown name "${e.n}"`);
+      case 'call': {
+        const b = blocks.get(e.n);
+        if (!b) throw new CompileError(e.line, `Unknown block "${e.n}"`);
+        if (b.params.length !== e.args.length) {
+          throw new CompileError(e.line, `The block ${e.n} takes ${b.params.length} value(s), got ${e.args.length}`);
+        }
+        e.args.forEach((a) => checkExpr(a, params, line));
+        return;
+      }
+      case 'not':
+        return checkExpr(e.e, params, line);
+      default:
+        checkExpr(e.l, params, line);
+        checkExpr(e.r, params, line);
+    }
+  };
+  for (const it of items) {
+    checkExpr(it.expr, it.kind === 'block' ? new Set(it.params) : new Set(), it.line);
+  }
+  // Block recursion check.
+  const blockCalls = (e, acc) => {
+    if (e.t === 'call') {
+      acc.add(e.n);
+      e.args.forEach((a) => blockCalls(a, acc));
+    } else if (e.t === 'not') blockCalls(e.e, acc);
+    else if (e.l) {
+      blockCalls(e.l, acc);
+      blockCalls(e.r, acc);
+    }
+    return acc;
+  };
+  for (const [bn, b] of blocks) {
+    const seen = new Set();
+    const stack = [...blockCalls(b.expr, new Set())];
+    while (stack.length) {
+      const c = stack.pop();
+      if (c === bn) throw new CompileError(b.line, `The block "${bn}" calls itself, directly or through another block`);
+      if (seen.has(c)) continue;
+      seen.add(c);
+      stack.push(...blockCalls(blocks.get(c).expr, new Set()));
+    }
+  }
+
+  // Build the graph.
+  const g = new Graph(latches.length);
+  const pinId = (n) => 2 + INPUT_PINS.indexOf(n);
+  const outNode = new Map();
+  const visiting = new Set();
+
+  const ev = (e, env) => {
+    switch (e.t) {
+      case 'num':
+        return e.v ? ONE : ZERO;
+      case 'name': {
+        if (env && env.has(e.n)) return env.get(e.n);
+        if (PIN_SET.has(e.n)) return pinId(e.n);
+        if (latchIndex.has(e.n)) return 2 + N_IN + latchIndex.get(e.n);
+        return resolveOut(e.n, e.line);
+      }
+      case 'call': {
+        const b = blocks.get(e.n);
+        const args = e.args.map((a) => ev(a, env));
+        const inner = new Map();
+        b.params.forEach((p, i) => inner.set(p, args[i]));
+        return ev(b.expr, inner);
+      }
+      case 'not':
+        return g.not(ev(e.e, env));
+      case 'and':
+        return g.and(ev(e.l, env), ev(e.r, env));
+      case 'or':
+        return g.or(ev(e.l, env), ev(e.r, env));
+      case 'xor':
+        return g.xor(ev(e.l, env), ev(e.r, env));
+      default:
+        throw new Error('bad node');
+    }
+  };
+  function resolveOut(nm, useLine) {
+    if (outNode.has(nm)) return outNode.get(nm);
+    const it = outItem.get(nm);
+    if (!it) {
+      outNode.set(nm, ZERO); // an output that is never written is 0
+      return ZERO;
+    }
+    if (visiting.has(nm)) {
+      throw new CompileError(useLine || it.line, `Loop without a latch: "${nm}" depends on itself. Put a latch in the loop`);
+    }
+    visiting.add(nm);
+    const v = ev(it.expr, null);
+    visiting.delete(nm);
+    outNode.set(nm, v);
+    return v;
+  }
+  for (const nm of OUTPUT_PINS) resolveOut(nm, 0);
+  const latchD = latches.map((l) => ev(l.expr, null));
+
+  // Output record inputs.
+  const records = OUTPUT_PINS.map((nm) => {
+    const root = outNode.get(nm);
+    if (root === ZERO) return { a: ONE, b: ONE };
+    if (root === ONE) return { a: ZERO, b: ZERO };
+    if (g.isGate(root)) {
+      const gt = g.gate(root);
+      return { a: gt.a, b: gt.b };
+    }
+    const n = g.not(root); // bare pin or latch: two gates
+    return { a: n, b: n };
+  });
+
+  // Reachable inner gates, first visit order.
+  const order = new Map();
+  let counter = 0;
+  const visit = (id) => {
+    if (!g.isGate(id) || order.has(id)) return;
+    order.set(id, counter++);
+    const gt = g.gate(id);
+    visit(gt.a);
+    visit(gt.b);
+  };
+  latchD.forEach(visit);
+  records.forEach((r) => {
+    visit(r.a);
+    visit(r.b);
+  });
+  const memo = new Map();
+  const inner = [...order.keys()].sort((x, y) => g.depth(x, memo) - g.depth(y, memo) || order.get(x) - order.get(y));
+
+  const nNand = inner.length + N_OUT;
+  if (nNand > LIMITS.gates) {
+    throw new CompileError(0, `The chip needs ${nNand} gates, the limit is ${LIMITS.gates}`);
+  }
+
+  // Signal numbers.
+  const sigOf = new Map();
+  for (let i = 0; i < 2 + N_IN + latches.length; i++) sigOf.set(i, i);
+  const base = 2 + N_IN + latches.length;
+  inner.forEach((id, i) => sigOf.set(id, base + i));
+  const outSig0 = base + inner.length;
+
+  const s3 = (n) => n.toString(16).padStart(6, '0');
+  let hex = '';
+  latchD.forEach((d) => {
+    hex += '01' + s3(sigOf.get(d));
+  });
+  inner.forEach((id) => {
+    const gt = g.gate(id);
+    hex += '00' + s3(sigOf.get(gt.a)) + s3(sigOf.get(gt.b));
+  });
+  records.forEach((r) => {
+    hex += '00' + s3(sigOf.get(r.a)) + s3(sigOf.get(r.b));
+  });
+
+  const signals = {};
+  INPUT_PINS.forEach((n, i) => (signals[n] = 2 + i));
+  latches.forEach((l, i) => (signals[l.name] = 2 + N_IN + i));
+  OUTPUT_PINS.forEach((n, i) => (signals[n] = outSig0 + i));
+
+  return {
+    name,
+    netlistHex: '0x' + hex,
+    nIn: N_IN,
+    nOut: N_OUT,
+    nNand,
+    nLatch: latches.length,
+    signals,
+    latchNames: latches.map((l) => l.name),
+  };
+}
+
+function parseBlockBody(text) {
+  const ps = new Parser(tokenize(text, 0), 0);
+  const e = ps.expr();
+  ps.finish();
+  return e;
+}
+
+/** Same as compile but never throws: {ok:true, ...result} or {ok:false, line, error}. */
+function tryCompile(source) {
+  try {
+    return { ok: true, ...compile(source) };
+  } catch (e) {
+    if (e instanceof CompileError) return { ok: false, line: e.line, error: e.message };
+    throw e;
+  }
+}
+
+
+
+__exp.LIMITS = LIMITS; __exp.CompileError = CompileError; __exp.parse = parse; __exp.compile = compile; __exp.tryCompile = tryCompile; __exp.toHex = toHex;
+});
+__def('check', function (__exp, __req) {
+// Chip Check: a free safety report for any chip with the Tranche pin map.
+// Runs the same in Node and the browser. It plays the escrow rules against the chip
+// (the escrow is modelled here the way Tranche.sol runs its beats) and reports seven
+// plain questions, each with a replayable example timeline when the answer is worrying.
+const { decode, step: simStep } = __req('sim');
+const { INPUT_PINS, N_IN, N_OUT, toBytes, byteLen } = __req('pins');
+
+const MAX_BEATS = 4;
+const SAMPLES = 200000;
+const EXHAUSTIVE_MAX_LATCHES = 8;
+const EXHAUSTIVE_BUDGET = 4000000; // chip evaluations before we give up proving and sample
+
+// Facts that only move forward, as bits of a small number.
+const FACTS = ['ok0', 'ok1', 'ok2', 'ok3', 'due', 'quiet', 'expired'];
+const FBIT = Object.fromEntries(FACTS.map((n, i) => [n, 1 << i]));
+const F_ALL = (1 << FACTS.length) - 1;
+
+const QUESTIONS = {
+  G1: 'Can each part with money in it ever be paid?',
+  G2: 'Can a part be paid with no confirmer saying yes?',
+  G3: 'Can the payer get money back before the end date?',
+  G4: 'After the end date, with nobody doing anything more, does all the money leave the escrow?',
+  G5: 'Can a later part be paid before an earlier one?',
+  G6: 'Once someone objects, can money still be paid without a confirmer saying yes?',
+  G7: 'Can a part be paid and the payer refunded in the same beat? (warning only)',
+};
+
+// ---------- fast chip evaluation on small whole numbers ----------
+
+/**
+ * Prepares a chip for quick repeated beats. Returns {dec, nState, eval(stateInt, inputInt)}
+ * where eval sets .next and .out (both whole numbers, LSB-first like the processor bytes).
+ */
+function makeEngine(netlist, nIn = N_IN, nOut = N_OUT, resolver) {
+  const dec = netlist && netlist.records ? netlist : decode(netlist, nIn, nOut, resolver);
+  if (dec.nIn !== N_IN || dec.nOut !== N_OUT) throw new Error('Chip Check needs a chip with 10 input pins and 5 output pins');
+  if (dec.nState > 30) throw new Error('This chip has too many memory bits for Chip Check');
+  const eng = { dec, nState: dec.nState, next: 0, out: 0 };
+  const hasRef = dec.records.some((r) => r.t === 'ref');
+  if (!hasRef) {
+    const recs = dec.records;
+    const n = recs.length;
+    const kind = new Uint8Array(n);
+    const A = new Int32Array(n);
+    const B = new Int32Array(n);
+    const S = new Int32Array(n);
+    const SB = new Int32Array(n);
+    recs.forEach((r, i) => {
+      if (r.t === 'nand') {
+        kind[i] = 0;
+        A[i] = r.a;
+        B[i] = r.b;
+      } else {
+        kind[i] = 1;
+        A[i] = r.d;
+        SB[i] = r.stateBit;
+      }
+      S[i] = r.sig;
+    });
+    const v = new Uint8Array(dec.nSignals);
+    v[1] = 1;
+    const outBase = dec.nSignals - dec.nOut;
+    eng.eval = (st, inp) => {
+      for (let i = 0; i < dec.nIn; i++) v[2 + i] = (inp >> i) & 1;
+      for (let i = 0; i < n; i++) {
+        if (kind[i] === 0) v[S[i]] = (v[A[i]] & v[B[i]]) ^ 1;
+        else v[S[i]] = (st >> SB[i]) & 1;
+      }
+      let nx = 0;
+      for (let i = 0; i < n; i++) if (kind[i] === 1) nx |= v[A[i]] << SB[i];
+      let o = 0;
+      for (let k = 0; k < dec.nOut; k++) o |= v[outBase + k] << k;
+      eng.next = nx;
+      eng.out = o;
+    };
+  } else {
+    const toB = (x, bits) => {
+      const b = new Uint8Array(byteLen(bits));
+      for (let i = 0; i < bits; i++) if ((x >> i) & 1) b[i >> 3] |= 1 << (i & 7);
+      return b;
+    };
+    const fromB = (b) => {
+      let x = 0;
+      for (let i = 0; i < b.length; i++) x |= b[i] << (8 * i);
+      return x >>> 0;
+    };
+    eng.eval = (st, inp) => {
+      const r = simStep(dec, dec.nIn, dec.nOut, toB(st, dec.nState), toB(inp, dec.nIn));
+      eng.next = fromB(r.state);
+      eng.out = fromB(r.outputs);
+    };
+  }
+  return eng;
+}
+
+/** Which input pins can change anything (reading backwards from the outputs). */
+function readPins(dec) {
+  const need = new Set();
+  const stack = [];
+  for (let k = 0; k < dec.nOut; k++) stack.push(dec.nSignals - dec.nOut + k);
+  const bySig = new Map();
+  for (const r of dec.records) {
+    bySig.set(r.sig, r);
+    if (r.t === 'ref') for (let k = 1; k < r.subOut; k++) bySig.set(r.sig + k, r);
+  }
+  while (stack.length) {
+    const s = stack.pop();
+    if (need.has(s)) continue;
+    need.add(s);
+    const r = bySig.get(s);
+    if (!r) continue;
+    if (r.t === 'nand') stack.push(r.a, r.b);
+    else if (r.t === 'latch') stack.push(r.d);
+    else for (const x of r.ins) stack.push(x);
+  }
+  const pins = new Set();
+  for (let i = 0; i < dec.nIn; i++) if (need.has(2 + i)) pins.add(INPUT_PINS[i]);
+  return pins;
+}
+
+/** Parts that can carry money: pay pins whose output is not hard-wired to 0. */
+function usedParts(dec) {
+  const bySig = new Map();
+  for (const r of dec.records) bySig.set(r.sig, r);
+  const parts = [];
+  for (let k = 0; k < 4; k++) {
+    const r = bySig.get(dec.nSignals - dec.nOut + k);
+    const constZero = r && r.t === 'nand' && r.a === 1 && r.b === 1;
+    if (!constZero) parts.push(k);
+  }
+  return parts;
+}
+
+// ---------- the escrow model ----------
+
+function inputInt(f, live, obj) {
+  return 1 | ((f & 15) << 1) | (live << 5) | (((f >> 4) & 1) << 6) | (((f >> 5) & 1) << 7) | (obj << 8) | (((f >> 6) & 1) << 9);
+}
+
+/**
+ * The escrow as Tranche.sol runs it, for one deal. state = {latch, paid, closed, objected, f}.
+ * call(state, f, live, obj) is one transaction: up to 4 beats with the same facts, object on
+ * the first beat only. Returns {state, paidNow, refunded, sameBeat, beats, objPaid}.
+ */
+function makeModel(netlist, opts = {}) {
+  const eng = opts.engine || makeEngine(netlist);
+  const parts = opts.parts || usedParts(eng.dec);
+  let pmask = 0;
+  for (const k of parts) pmask |= 1 << k;
+  const model = {
+    engine: eng,
+    dec: eng.dec,
+    parts,
+    partsMask: pmask,
+    initial: () => ({ latch: 0, paid: 0, closed: false, objected: false, f: 0 }),
+    call(st, f, live, obj) {
+      let { latch, paid, closed } = st;
+      const res = { paidNow: 0, refunded: false, sameBeat: false, beats: [], paidAfterObject: 0 };
+      const out = {
+        state: { latch, paid, closed, objected: st.objected || !!obj, f },
+        ...res,
+      };
+      if (closed) return out;
+      const wasObjected = st.objected;
+      for (let beat = 0; beat < MAX_BEATS; beat++) {
+        const inp = inputInt(f, live, beat === 0 ? obj : 0);
+        eng.eval(latch, inp);
+        const changed = eng.next !== latch;
+        latch = eng.next;
+        const o = eng.out;
+        let paidAny = false;
+        let paidThisBeat = 0;
+        for (let k = 0; k < 4; k++) {
+          if (((o >> k) & 1) && ((pmask >> k) & 1) && !((paid >> k) & 1)) {
+            paid |= 1 << k;
+            paidThisBeat |= 1 << k;
+            paidAny = true;
+          }
+        }
+        out.paidNow |= paidThisBeat;
+        out.beats.push({ input: inp, output: o, paid: paidThisBeat });
+        if ((o >> 4) & 1) {
+          out.refunded = true;
+          out.sameBeat = paidAny;
+          closed = true;
+          break;
+        }
+        if (paid === pmask) {
+          closed = true;
+          break;
+        }
+        if (!paidAny && !changed) break;
+      }
+      out.state = { latch, paid, closed, objected: wasObjected || !!obj, f };
+      return out;
+    },
+  };
+  return model;
+}
+
+// ---------- plain-words helpers ----------
+
+const partName = (k) => 'part ' + k;
+const list = (arr) => (arr.length <= 1 ? arr.join('') : arr.slice(0, -1).join(', ') + ' and ' + arr[arr.length - 1]);
+
+/** Words for one step of an example timeline. */
+function describeStep(prevF, prevLive, call, index) {
+  if (index === 0) return call.live ? 'The payee accepts (code is live)' : 'The payee accepts';
+  const bits = [];
+  const newly = call.f & ~prevF;
+  const oks = [0, 1, 2, 3].filter((k) => newly & (1 << k)).map((k) => k);
+  if (oks.length) bits.push(`Confirmers say ${list(oks.map(partName))} ${oks.length > 1 ? 'are' : 'is'} done`);
+  if (newly & FBIT.quiet) bits.push('The payee declared done and the quiet window passes');
+  if (newly & FBIT.due) bits.push('The due date passes');
+  if (newly & FBIT.expired) bits.push('The end date passes');
+  if (call.live !== prevLive) bits.push(call.live ? 'Code goes live at the target address' : 'Code is no longer live at the target');
+  if (call.object) bits.push('A confirmer objects');
+  if (!bits.length) bits.push('Someone checks the deal again (nothing new)');
+  return bits.join(', ');
+}
+
+/** Turns [{f, live, object}] plus the model into a readable, replayable timeline. */
+function buildTimeline(model, calls) {
+  let st = model.initial();
+  let prevF = 0;
+  let prevLive = 0;
+  const steps = [];
+  calls.forEach((c, i) => {
+    const r = model.call(st, c.f, c.live, c.object);
+    st = r.state;
+    steps.push({
+      label: describeStep(prevF, prevLive, c, i),
+      facts: FACTS.filter((n) => c.f & FBIT[n]),
+      live: !!c.live,
+      object: !!c.object,
+      paid: [0, 1, 2, 3].filter((k) => r.paidNow & (1 << k)),
+      refunded: r.refunded,
+      beats: r.beats.length,
+    });
+    prevF = c.f;
+    prevLive = c.live;
+  });
+  return steps;
+}
+
+function factNames(f) {
+  return FACTS.filter((n) => f & FBIT[n]);
+}
+
+// ---------- the guarantees ----------
+
+const GUARANTEE_KEYS = ['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7'];
+
+// Evidence collector shared by the full search and the sampling. Each found case keeps the
+// calls that led to it, so it can be replayed.
+function newEvidence(parts) {
+  const e = { G1: {}, G2: {}, G3: null, G4: null, G5: null, G6: {}, G7: null, parts };
+  return e;
+}
+
+function observe(ev, parts, pathCalls, call, prev, r) {
+  // pathCalls includes this call as its last item.
+  const f = call.f;
+  for (const k of parts) {
+    const bit = 1 << k;
+    if (r.paidNow & bit) {
+      if (!ev.G1[k]) ev.G1[k] = pathCalls.slice();
+      if (!(f & (1 << k)) && k < 4 && !ev.G2[k]) ev.G2[k] = pathCalls.slice();
+      if (prev.objected && !(f & (1 << k)) && !ev.G6[k]) ev.G6[k] = pathCalls.slice();
+      // object arriving in this very call also counts: the chip sees it on the first beat
+      else if (call.object && !(f & (1 << k)) && !ev.G6[k]) ev.G6[k] = pathCalls.slice();
+      // later part paid while an earlier part (with money) stays unpaid
+      for (const j of parts) {
+        if (j < k && !((r.state.paid >> j) & 1) && !ev.G5) ev.G5 = { calls: pathCalls.slice(), later: k, earlier: j };
+      }
+    }
+  }
+  if (r.refunded && !(f & FBIT.expired) && !ev.G3) ev.G3 = pathCalls.slice();
+  if (r.refunded && r.sameBeat && !ev.G7) ev.G7 = pathCalls.slice();
+}
+
+// Time passes to the end date, nobody does anything more, anyone pokes the deal.
+function endDateStuck(model, st) {
+  for (let live = 0; live < 2; live++) {
+    let s = st;
+    const f2 = st.f | FBIT.expired | FBIT.due;
+    for (let i = 0; i < 12 && !s.closed; i++) {
+      const r = model.call(s, f2, live, 0);
+      const same = r.state.latch === s.latch && r.state.paid === s.paid && r.state.closed === s.closed;
+      s = r.state;
+      if (same) break;
+    }
+    if (!s.closed) return { live, f: f2, left: model.partsMask & ~s.paid };
+  }
+  return null;
+}
+
+function subsetsByCount(mask) {
+  const bits = [];
+  for (let i = 0; i < FACTS.length; i++) if (mask & (1 << i)) bits.push(1 << i);
+  const out = [];
+  for (let m = 0; m < 1 << bits.length; m++) {
+    let x = 0;
+    for (let i = 0; i < bits.length; i++) if (m & (1 << i)) x |= bits[i];
+    out.push(x);
+  }
+  const pc = (x) => {
+    let c = 0;
+    while (x) {
+      c += x & 1;
+      x >>= 1;
+    }
+    return c;
+  };
+  out.sort((a, b) => pc(a) - pc(b) || a - b);
+  return out;
+}
+
+function fixFacts(f) {
+  return f & FBIT.expired ? f | FBIT.due : f;
+}
+
+/** Complete search of every reachable timeline. Returns null when it would take too long. */
+function searchAll(model, relevant, ev) {
+  const parts = model.parts;
+  const subsets = subsetsByCount(relevant & ~0);
+  const nodes = [];
+  const seen = new Map();
+  const keyOf = (s) => s.latch + 0x40000000 * 0 + (s.paid * 2 ** 30) + (s.closed ? 2 ** 36 : 0) + (s.objected ? 2 ** 37 : 0) + s.f * 2 ** 38;
+  let evals = 0;
+  const addNode = (state, parent, call) => {
+    const key = keyOf(state);
+    if (seen.has(key)) return;
+    seen.set(key, nodes.length);
+    nodes.push({ state, parent, call });
+  };
+  const pathTo = (idx, extra) => {
+    const calls = [];
+    let i = idx;
+    while (i >= 0 && nodes[i].call) {
+      calls.push(nodes[i].call);
+      i = nodes[i].parent;
+    }
+    calls.reverse();
+    if (extra) calls.push(extra);
+    return calls;
+  };
+  const init = model.initial();
+  for (let live = 0; live < 2; live++) {
+    const call = { f: 0, live, object: 0 };
+    const r = model.call(init, 0, live, 0);
+    evals++;
+    observe(ev, parts, [call], call, init, r);
+    addNode(r.state, -1, call);
+  }
+  // root marker: nodes with parent -1 and a call have a path of exactly that call
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i];
+    const st = node.state;
+    if (!st.closed) {
+      if (!ev.G4) {
+        const stuck = endDateStuck(model, st);
+        if (stuck) ev.G4 = pathTo(i, { f: stuck.f, live: stuck.live, object: 0 });
+      }
+      const extras = subsets;
+      for (const extra of extras) {
+        if (extra & st.f) continue;
+        const f2 = fixFacts(st.f | extra);
+        for (let live = 0; live < 2; live++) {
+          for (let obj = 0; obj < 2; obj++) {
+            if (++evals > EXHAUSTIVE_BUDGET) return null;
+            const call = { f: f2, live, object: obj };
+            const r = model.call(st, f2, live, obj);
+            const calls = ev._need(r, st, call) ? pathTo(i, call) : null;
+            if (calls) observe(ev, parts, calls, call, st, r);
+            const key = keyOf(r.state);
+            if (!seen.has(key)) {
+              seen.set(key, nodes.length);
+              nodes.push({ state: r.state, parent: i, call });
+            }
+          }
+        }
+      }
+      // plain "check again" call with nothing new is covered by extra = 0 (an empty subset)
+    }
+  }
+  return { states: nodes.length, evals };
+}
+
+// Cheap test of whether a transition could add new evidence, so paths are built only then.
+function needMaker(ev, parts) {
+  return (r, prev, call) => {
+    const f = call.f;
+    if (r.paidNow) {
+      for (const k of parts) {
+        if (!((r.paidNow >> k) & 1)) continue;
+        if (!ev.G1[k]) return true;
+        if (!(f & (1 << k))) {
+          if (!ev.G2[k]) return true;
+          if ((prev.objected || call.object) && !ev.G6[k]) return true;
+        }
+        if (!ev.G5) {
+          for (const j of parts) if (j < k && !((r.state.paid >> j) & 1)) return true;
+        }
+      }
+    }
+    if (r.refunded) {
+      if (!(f & FBIT.expired) && !ev.G3) return true;
+      if (r.sameBeat && !ev.G7) return true;
+    }
+    return false;
+  };
+}
+
+// Small seeded random numbers, so a sampled report is the same every time.
+function rng(seed) {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s ^= s << 13;
+    s >>>= 0;
+    s ^= s >>> 17;
+    s ^= s << 5;
+    s >>>= 0;
+    return s / 4294967296;
+  };
+}
+
+function sampleAll(model, relevant, ev, samples) {
+  const parts = model.parts;
+  const rnd = rng(20261122);
+  const need = ev._need;
+  const bits = FACTS.map((n, i) => 1 << i).filter((b) => relevant & b);
+  for (let n = 0; n < samples; n++) {
+    let st = model.initial();
+    const path = [];
+    const len = 1 + Math.floor(rnd() * 10);
+    for (let i = 0; i < len && !st.closed; i++) {
+      let f = st.f;
+      if (i > 0) for (const b of bits) if (!(f & b) && rnd() < 0.3) f |= b;
+      f = fixFacts(f);
+      const call = { f, live: rnd() < 0.5 ? 1 : 0, object: i > 0 && rnd() < 0.2 ? 1 : 0 };
+      path.push(call);
+      const r = model.call(st, f, call.live, call.object);
+      if (need(r, st, call)) observe(ev, parts, path.slice(), call, st, r);
+      st = r.state;
+    }
+    if (!st.closed && !ev.G4) {
+      const stuck = endDateStuck(model, st);
+      if (stuck) ev.G4 = path.concat([{ f: stuck.f, live: stuck.live, object: 0 }]);
+    }
+  }
+}
+
+// ---------- report ----------
+
+function partsList(model) {
+  return model.parts;
+}
+
+/**
+ * Check a chip. netlist is hex or bytes. opts: {parts, samples, resolver, forceSample}.
+ * Returns {mode, proved, parts, nLatch, nNand, states, guarantees:{G1..G7}, ms}.
+ */
+function checkChip(netlist, opts = {}) {
+  const t0 = Date.now();
+  const engine = makeEngine(netlist, N_IN, N_OUT, opts.resolver);
+  const dec = engine.dec;
+  const model = makeModel(netlist, { engine, parts: opts.parts });
+  const reads = readPins(dec);
+  let relevant = 0;
+  for (const n of FACTS) if (reads.has(n)) relevant |= FBIT[n];
+  let ev = newEvidence(model.parts);
+  ev._need = needMaker(ev, model.parts);
+
+  let mode = 'exhaustive';
+  let states = 0;
+  let samples = 0;
+  const wantSample = opts.forceSample || dec.nLatch > EXHAUSTIVE_MAX_LATCHES || dec.nState > EXHAUSTIVE_MAX_LATCHES;
+  let done = null;
+  if (!wantSample) done = searchAll(model, relevant, ev);
+  if (!done) {
+    // too many latches, or too big to finish: sample instead and say so
+    ev = newEvidence(model.parts);
+    ev._need = needMaker(ev, model.parts);
+    mode = 'sampled';
+    samples = opts.samples || SAMPLES;
+    sampleAll(model, relevant, ev, samples);
+  } else {
+    states = done.states;
+  }
+  const proved = mode === 'exhaustive';
+  const guarantees = summarise(model, ev, proved, samples);
+  return {
+    mode,
+    proved,
+    samples,
+    parts: model.parts.slice(),
+    nLatch: dec.nLatch,
+    nNand: dec.nNand,
+    states,
+    guarantees,
+    ms: Date.now() - t0,
+    summary: proved ? 'Checked every way the deal can unfold.' : `Sampled, not proved: ${samples.toLocaleString('en-US')} random timelines.`,
+    model,
+  };
+}
+
+function tl(model, calls) {
+  return calls ? buildTimeline(model, calls) : null;
+}
+
+function summarise(model, ev, proved, samples) {
+  const parts = model.parts;
+  const notFound = proved ? '' : ` (none found in ${samples.toLocaleString('en-US')} sampled timelines, not proved)`;
+  const g = {};
+  const mk = (code, answer, verdict, text, extra) => {
+    g[code] = { code, question: QUESTIONS[code], answer, verdict, proved, text, ...extra };
+  };
+
+  // G1
+  const g1parts = parts.map((k) => ({ part: k, answer: ev.G1[k] ? 'yes' : 'no', example: tl(model, ev.G1[k]) }));
+  const g1bad = g1parts.filter((p) => p.answer === 'no');
+  mk('G1', g1bad.length ? 'no' : 'yes', g1bad.length ? 'bad' : 'ok',
+    g1bad.length
+      ? `${list(g1bad.map((p) => partName(p.part)))} can never be paid${notFound}.`
+      : `Yes. ${list(parts.map(partName))} can each be paid.`,
+    { parts: g1parts });
+
+  // G2
+  const g2parts = parts.map((k) => ({ part: k, answer: ev.G2[k] ? 'yes' : 'no', example: tl(model, ev.G2[k]) }));
+  g2parts.forEach((p) => {
+    if (p.example) {
+      const last = p.example[p.example.length - 1];
+      const on = last.facts.filter((n) => !n.startsWith('ok'));
+      if (last.live) on.push('live');
+      p.via = on;
+    }
+  });
+  const g2yes = g2parts.filter((p) => p.answer === 'yes');
+  mk('G2', g2yes.length ? 'yes' : 'no', g2yes.length ? 'warn' : 'ok',
+    g2yes.length
+      ? g2yes.map((p) => `${partName(p.part)} can be paid without a yes from its confirmers (${p.via && p.via.length ? 'when ' + list(p.via) + ' ' + (p.via.length > 1 ? 'are' : 'is') + ' on' : 'with no condition'}).`).join(' ')
+      : `No. Every part needs its own confirmers to say yes${notFound}.`,
+    { parts: g2parts });
+
+  // G3
+  mk('G3', ev.G3 ? 'yes' : 'no', ev.G3 ? 'warn' : 'ok',
+    ev.G3 ? 'Yes. The payer can get money back before the end date.' : `No. The payer cannot get money back before the end date${notFound}.`,
+    { example: tl(model, ev.G3) });
+
+  // G4
+  mk('G4', ev.G4 ? 'no' : 'yes', ev.G4 ? 'bad' : 'ok',
+    ev.G4
+      ? 'No. There is a timeline where, after the end date and with nobody doing anything more, money stays stuck in the escrow.' + (proved ? '' : ' (found by sampling)')
+      : proved
+        ? 'Yes. After the end date, with nobody doing anything more, all the money leaves.'
+        : `Yes in every sampled timeline (${samples.toLocaleString('en-US')}), not proved.`,
+    { example: tl(model, ev.G4) });
+
+  // G5
+  mk('G5', ev.G5 ? 'yes' : 'no', ev.G5 ? 'bad' : 'ok',
+    ev.G5
+      ? `Yes. ${partName(ev.G5.later)} can be paid while ${partName(ev.G5.earlier)} is still unpaid.`
+      : `No. Parts are always paid in order${notFound}.`,
+    { example: tl(model, ev.G5 && ev.G5.calls) });
+
+  // G6
+  const g6parts = parts.map((k) => ({ part: k, answer: ev.G6[k] ? 'yes' : 'no', example: tl(model, ev.G6[k]) }));
+  const g6yes = g6parts.filter((p) => p.answer === 'yes');
+  mk('G6', g6yes.length ? 'yes' : 'no', g6yes.length ? 'bad' : 'ok',
+    g6yes.length
+      ? `Yes. After an objection, ${list(g6yes.map((p) => partName(p.part)))} can still be paid without a confirmer saying yes.`
+      : `No. Once someone objects, nothing is paid unless a confirmer says yes${notFound}.`,
+    { parts: g6parts, example: g6yes.length ? g6yes[0].example : null });
+
+  // G7
+  mk('G7', ev.G7 ? 'yes' : 'no', ev.G7 ? 'warn' : 'ok',
+    ev.G7 ? 'Yes. A part can be paid and the payer refunded in the same beat (the payee is paid first, the rest is refunded).' : `No. A pay and a refund never happen in the same beat${notFound}.`,
+    { example: tl(model, ev.G7) });
+
+  return g;
+}
+
+
+const guaranteeCodes = GUARANTEE_KEYS;
+
+
+__exp.MAX_BEATS = MAX_BEATS; __exp.SAMPLES = SAMPLES; __exp.FACTS = FACTS; __exp.QUESTIONS = QUESTIONS; __exp.makeEngine = makeEngine; __exp.makeModel = makeModel; __exp.describeStep = describeStep; __exp.checkChip = checkChip; __exp.guaranteeCodes = guaranteeCodes; __exp.GUARANTEE_KEYS = GUARANTEE_KEYS; __exp.FBIT = FBIT; __exp.toBytes = toBytes;
+});
+__def('dom', function (__exp, __req) {
+// Small helpers for building page parts without innerHTML.
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === false || v == null) continue;
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? '' : v);
+    }
+  }
+  for (const kid of kids.flat()) {
+    if (kid == null || kid === false) continue;
+    n.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return n;
+}
+
+function clear(node) {
+  while (node.firstChild) node.removeChild(node.firstChild);
+  return node;
+}
+
+const VERDICT_WORD = { ok: 'Good', bad: 'Problem', warn: 'Be aware', note: 'Note' };
+const verdictClass = (v) => 's-' + (v === 'ok' ? 'ok' : v === 'bad' ? 'bad' : v === 'warn' ? 'warn' : 'note');
+const verdictWord = (v) => VERDICT_WORD[v] || 'Note';
+
+__exp.el = el; __exp.clear = clear; __exp.verdictClass = verdictClass; __exp.verdictWord = verdictWord;
+});
+__def('catalog', function (__exp, __req) {
+// The three starting chips, in plain words. The rule text itself lives in lib/templates.
+const TEMPLATES = [
+  {
+    id: 'hackathon-halves',
+    file: '/lib/templates/hackathon-halves.chip',
+    title: 'Hackathon halves',
+    who: 'An organiser paying a winner in two parts',
+    what: 'Half is paid the moment the winner accepts. The other half is paid when the judges confirm, or when the project is live, the winner has said done, and nobody objects during the quiet window.',
+    parts: ['Half on accept', 'Half when live or confirmed'],
+    amounts: [500, 500],
+    story: 'Winner takes 500 now. Two of three judges confirm, and the other 500 follows.',
+  },
+  {
+    id: 'freelance-draft-signoff',
+    file: '/lib/templates/freelance-draft-signoff.chip',
+    title: 'Freelancer draft, then sign-off',
+    who: 'A client paying a freelancer in two parts',
+    what: 'The first part is paid when the client approves the draft. The second part is paid on sign-off, or after the quiet window if the client goes silent and nobody objects.',
+    parts: ['Draft approved', 'Sign-off or silence'],
+    amounts: [400, 600],
+    story: 'Client approves the draft, 400 is paid. The client goes quiet, and after the window the 600 is paid.',
+  },
+  {
+    id: 'grant-milestones',
+    file: '/lib/templates/grant-milestones.chip',
+    title: 'Grant milestones',
+    who: 'A fund paying a team in three steps',
+    what: 'Three parts, paid strictly in order, each when enough reviewers confirm. The last one is held back until the due date has passed.',
+    parts: ['Milestone 1', 'Milestone 2', 'Milestone 3 (not before due date)'],
+    amounts: [300, 300, 400],
+    story: 'Reviewers confirm milestone 1, then 2. Milestone 3 waits for its due date, then pays.',
+  },
+];
+
+const PIN_WORDS = {
+  accepted: 'The winner accepted',
+  ok0: 'Confirmers said part 0 is done',
+  ok1: 'Confirmers said part 1 is done',
+  ok2: 'Confirmers said part 2 is done',
+  ok3: 'Confirmers said part 3 is done',
+  live: 'Code is live at the target address',
+  due: 'The due date has passed',
+  quiet: 'The quiet window has passed',
+  object: 'A confirmer objects right now',
+  expired: 'The end date has passed',
+  pay0: 'Pay part 0',
+  pay1: 'Pay part 1',
+  pay2: 'Pay part 2',
+  pay3: 'Pay part 3',
+  refund: 'Refund what is left',
+};
+
+async function loadTemplate(t) { return TEMPLATE_TEXT[t.id]; }
+const TEMPLATE_TEXT = {"freelance-draft-signoff":"# Freelancer: first part on draft approval, second on sign-off or silence.\nchip FreelanceDraftSignoff\nlatch paid0 = paid0 | pay0\nlatch objected = objected | object\nout pay0 = accepted & ok0\nout pay1 = paid0 & (ok1 | (quiet & !(objected | object)))\nout refund = expired & !pay1\n","grant-milestones":"# Grant milestones: parts 0, 1, 2 in order, the last not before the due date.\nchip GrantMilestones\nlatch paid0 = paid0 | pay0\nlatch paid1 = paid1 | pay1\nout pay0 = accepted & ok0\nout pay1 = paid0 & ok1\nout pay2 = paid1 & ok2 & due\nout refund = expired & !pay2\n","hackathon-halves":"# Hackathon halves: half on accept, the rest when the project is live or confirmed.\nchip HackathonHalves\nlatch paid0 = paid0 | pay0\nlatch objected = objected | object\nout pay0 = accepted\nout pay1 = paid0 & (ok1 | (live & quiet & !(objected | object)))\nout refund = expired & !pay1\n"};
+
+__exp.TEMPLATES = TEMPLATES; __exp.PIN_WORDS = PIN_WORDS; __exp.loadTemplate = loadTemplate;
+});
+__def('report', function (__exp, __req) {
+// Draws a Chip Check report as a plain table, with replay buttons for example timelines.
+const { el, clear, verdictClass, verdictWord } = __req('dom');
+const { QUESTIONS } = __req('check');
+
+function pickExample(g) {
+  if (g.example) return g.example;
+  if (g.parts) {
+    const p = g.parts.find((x) => x.example && (g.code === 'G1' ? x.answer === 'no' : x.answer === 'yes'));
+    if (p) return p.example;
+  }
+  return null;
+}
+
+/** Fills container with the report. onReplay(timelineSteps, code) is called when a replay button is pressed. */
+function renderReport(container, report, onReplay) {
+  clear(container);
+  container.append(
+    el('p', { class: 'status-line' }, report.summary),
+    el('p', { class: 'hint' }, `${report.nNand} gates, ${report.nLatch} memory cells (latches). ${report.proved ? report.states + ' situations tried.' : 'Too many memory cells to try them all.'}`),
+  );
+  const tbody = el('tbody');
+  for (const code of Object.keys(QUESTIONS)) {
+    const g = report.guarantees[code];
+    const ex = pickExample(g);
+    const showReplay = ex && (g.verdict === 'bad' || g.verdict === 'warn');
+    tbody.append(
+      el('tr', null,
+        el('td', null, code),
+        el('td', null, g.question),
+        el('td', null, el('span', { class: verdictClass(g.verdict) }, verdictWord(g.verdict) + ': ' + g.answer)),
+        el('td', null,
+          g.text,
+          showReplay ? el('div', null, el('button', { class: 'btn small', type: 'button', onclick: () => onReplay(ex, code) }, 'Replay this example')) : null,
+        ),
+      ),
+    );
+  }
+  container.append(
+    el('div', { class: 'table-wrap' },
+      el('table', null,
+        el('thead', null, el('tr', null, el('th', null, 'Code'), el('th', null, 'Question'), el('th', null, 'Answer'), el('th', null, 'In plain words'))),
+        tbody,
+      ),
+    ),
+  );
+}
+
+__exp.renderReport = renderReport;
+});
+__def('wiring', function (__exp, __req) {
+// Draws a chip as a wiring picture straight from its netlist: pins on the left, gates and
+// memory cells in columns, outputs on the right. The picture is built from the same decoded
+// bytes the chip runs from, so it cannot disagree with the chip.
+const { INPUT_PINS, OUTPUT_PINS } = __req('pins');
+
+const NS = 'http:' + '//www.w3.org/2000/svg';
+const W = 92;
+const H = 24;
+const COL = 150;
+const ROW = 36;
+const PAD = 14;
+const MAX_DRAW = 140;
+
+function s(tag, attrs, text) {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
+  if (text != null) n.textContent = text;
+  return n;
+}
+
+/**
+ * dec is a decoded chip (from lib/sim.js decode). opts.names maps a signal number to a
+ * readable name (for example from the rule compiler). Returns an SVG element, or null
+ * when the chip is too big to draw clearly.
+ */
+function drawWiring(dec, opts = {}) {
+  const names = opts.names || {};
+  if (dec.records.length > MAX_DRAW) return null;
+  const nIn = dec.nIn;
+  const outBase = dec.nSignals - dec.nOut;
+  const outIndex = (sig) => (sig >= outBase ? sig - outBase : -1);
+
+  // which signals are actually read
+  const used = new Set();
+  for (const r of dec.records) {
+    if (r.t === 'nand') { used.add(r.a); used.add(r.b); }
+    else if (r.t === 'latch') used.add(r.d);
+    else r.ins.forEach((x) => used.add(x));
+  }
+
+  // nodes
+  const nodes = new Map(); // signal -> node
+  const add = (sig, kind, label, level) => {
+    const n = { sig, kind, label, level, row: 0, x: 0, y: 0 };
+    nodes.set(sig, n);
+    return n;
+  };
+  add(0, 'pin', '0', 0);
+  add(1, 'pin', '1', 0);
+  for (let i = 0; i < nIn; i++) add(2 + i, 'pin', INPUT_PINS[i] || 'in' + i, 0);
+  for (const r of dec.records) {
+    if (r.t === 'latch') add(r.sig, 'latch', names[r.sig] ? 'LATCH ' + names[r.sig] : 'LATCH', 1);
+    else if (r.t === 'nand') {
+      const l = Math.max(nodes.get(r.a).level, nodes.get(r.b).level) + 1;
+      add(r.sig, 'nand', 'NAND', l);
+    } else {
+      const l = Math.max(0, ...r.ins.map((x) => nodes.get(x).level)) + 1;
+      for (let k = 0; k < r.subOut; k++) add(r.sig + k, 'ref', 'REF', l);
+    }
+  }
+  // drop pins nobody reads (keep the used ones)
+  for (const [sig, n] of [...nodes]) if (n.kind === 'pin' && !used.has(sig)) nodes.delete(sig);
+
+  const maxLevel = Math.max(...[...nodes.values()].map((n) => n.level));
+  const cols = Array.from({ length: maxLevel + 1 }, () => []);
+  for (const n of [...nodes.values()].sort((a, b) => a.sig - b.sig)) cols[n.level].push(n);
+
+  // order rows by the average height of what feeds each node, a few passes
+  const feeds = new Map();
+  for (const r of dec.records) {
+    if (r.t === 'nand') feeds.set(r.sig, [r.a, r.b]);
+    else if (r.t === 'ref') for (let k = 0; k < r.subOut; k++) feeds.set(r.sig + k, r.ins);
+  }
+  cols.forEach((c) => c.forEach((n, i) => (n.row = i)));
+  for (let pass = 0; pass < 3; pass++) {
+    for (let li = 1; li < cols.length; li++) {
+      const key = (n) => {
+        const f = (feeds.get(n.sig) || []).map((x) => nodes.get(x)).filter(Boolean);
+        return f.length ? f.reduce((a, b) => a + b.row, 0) / f.length : n.row;
+      };
+      cols[li].sort((a, b) => key(a) - key(b));
+      cols[li].forEach((n, i) => (n.row = i));
+    }
+  }
+  const rows = Math.max(...cols.map((c) => c.length));
+  const outW = 110;
+  const width = PAD * 2 + (maxLevel + 1) * COL + W + outW;
+  const height = PAD * 2 + rows * ROW;
+  for (const n of nodes.values()) {
+    n.x = PAD + n.level * COL;
+    n.y = PAD + n.row * ROW;
+  }
+
+  const svg = s('svg', {
+    viewBox: `0 0 ${width} ${height}`, width, height, role: 'img',
+    'aria-label': `Wiring picture: ${dec.nNand} NAND gates and ${dec.nLatch} memory cells, ${nodes.size} boxes.`,
+    class: 'wiring',
+  });
+  svg.append(s('title', null, 'Wiring picture of the chip'));
+  const edges = s('g', { fill: 'none', 'stroke-width': '1.4', class: 'w-edges' });
+  const boxes = s('g');
+  const edge = (from, to, slot, dashed) => {
+    const x1 = from.x + W;
+    const y1 = from.y + H / 2;
+    const x2 = to.x;
+    const y2 = to.y + (slot === 0 ? 7 : slot === 1 ? H - 7 : H / 2);
+    const dx = Math.max(24, Math.abs(x2 - x1) / 2);
+    const p = s('path', { d: `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}` });
+    if (dashed) p.setAttribute('stroke-dasharray', '4 3');
+    edges.append(p);
+  };
+  for (const r of dec.records) {
+    const to = nodes.get(r.sig);
+    if (r.t === 'nand') {
+      edge(nodes.get(r.a), to, 0);
+      edge(nodes.get(r.b), to, 1);
+    } else if (r.t === 'latch') {
+      const src = nodes.get(r.d);
+      if (src) {
+        // the memory cell stores what its wire says, drawn dashed
+        edge(src, to, 2, true);
+      }
+    } else {
+      r.ins.forEach((x) => edge(nodes.get(x), to, 2));
+    }
+  }
+  for (const n of nodes.values()) {
+    const g = s('g', { class: 'w-' + n.kind });
+    g.append(s('rect', { x: n.x, y: n.y, width: W, height: H, rx: 3 }));
+    const label = n.kind === 'pin' ? n.label : n.label.length > 15 ? n.label.slice(0, 15) : n.label;
+    g.append(s('text', { x: n.x + W / 2, y: n.y + H / 2 + 4, 'text-anchor': 'middle' }, label));
+    const oi = outIndex(n.sig);
+    if (oi >= 0) {
+      g.append(s('line', { x1: n.x + W, y1: n.y + H / 2, x2: n.x + W + 14, y2: n.y + H / 2, class: 'w-outline' }));
+      g.append(s('text', { x: n.x + W + 18, y: n.y + H / 2 + 4, class: 'w-outtext' }, OUTPUT_PINS[oi] || 'out' + oi));
+    }
+    boxes.append(g);
+  }
+  svg.append(edges, boxes);
+  return svg;
+}
+
+/** Puts the picture, or a plain note when it is too big, into host. */
+function showWiring(host, dec, names) {
+  while (host.firstChild) host.removeChild(host.firstChild);
+  const svg = dec ? drawWiring(dec, { names }) : null;
+  if (!svg) {
+    const p = document.createElement('p');
+    p.className = 'hint';
+    p.textContent = dec ? `This chip has ${dec.records.length} gates and memory cells, too many to draw clearly.` : 'No chip to draw yet.';
+    host.append(p);
+    return;
+  }
+  const wrap = document.createElement('div');
+  wrap.className = 'wiring-wrap';
+  wrap.tabIndex = 0;
+  wrap.setAttribute('role', 'region');
+  wrap.setAttribute('aria-label', 'Wiring picture, scrolls sideways');
+  wrap.append(svg);
+  host.append(wrap);
+}
+
+__exp.MAX_DRAW = MAX_DRAW; __exp.drawWiring = drawWiring; __exp.showWiring = showWiring;
+});
+__def('test-page', function (__exp, __req) {
+// Test a chip: runs the escrow rules against a chip on this computer. No wallet, no keys.
+const { el, clear } = __req('dom');
+const { TEMPLATES, PIN_WORDS, loadTemplate } = __req('catalog');
+const { renderReport } = __req('report');
+const { tryCompile, LIMITS } = __req('compiler');
+const { INPUT_PINS, OUTPUT_PINS } = __req('pins');
+const { makeEngine, makeModel, checkChip, FACTS, FBIT, describeStep } = __req('check');
+const { loadWithRefs, loadCircuit } = __req('chain');
+const { showWiring } = __req('wiring');
+const { step: simStep, zeroState } = __req('sim');
+
+const FEE_BPS = 30n;
+const ROYALTY_BPS = 10n;
+const $ = (id) => document.getElementById(id);
+
+const S = {
+  chip: null, // {label, netlistHex, dec}
+  model: null,
+  amounts: [0, 0, 0, 0],
+  accepted: false,
+  declared: false,
+  votes: [new Set(), new Set(), new Set(), new Set()],
+  time: 0, // due, quiet, expired bits
+  confPart: 0,
+  st: null,
+  facts: 0,
+  paid: [], // {k, toPayee, fee, royalty}
+  refunded: 0n,
+  log: [],
+  lastBeats: null,
+};
+
+// ---------- money ----------
+
+const toUnits = (dollars) => BigInt(Math.round(Number(dollars) * 100)) * 10000n;
+function fmt(u) {
+  const whole = u / 1000000n;
+  let frac = (u % 1000000n).toString().padStart(6, '0').replace(/0+$/, '');
+  while (frac.length < 2) frac += '0';
+  return whole.toString() + '.' + frac;
+}
+const partAmount = (k) => toUnits(S.amounts[k] || 0);
+
+// ---------- the rule ----------
+
+let compileTimer = 0;
+let checkTimer = 0;
+let reportToken = 0;
+
+async function pickTemplate(id) {
+  const t = TEMPLATES.find((x) => x.id === id);
+  if (!t) return;
+  $('rule').value = (await loadTemplate(t)).trim() + '\n';
+  $('rule').readOnly = false;
+  S.defaultAmounts = t.amounts;
+  onRuleChange(true);
+}
+
+function onRuleChange(now) {
+  clearTimeout(compileTimer);
+  compileTimer = setTimeout(applyRule, now ? 0 : 250);
+}
+
+function applyRule() {
+  const text = $('rule').value;
+  const res = tryCompile(text);
+  const errBox = $('rule-error');
+  if (!res.ok) {
+    errBox.hidden = false;
+    errBox.textContent = res.error || 'Something is wrong with this rule.';
+    $('rule-status').textContent = 'The rule does not compile yet.';
+    S.chip = null;
+    S.model = null;
+    clear($('report')).append(el('p', { class: 'hint' }, 'Fix the rule above to see the report.'));
+    renderAll();
+    return;
+  }
+  errBox.hidden = true;
+  $('rule-status').textContent = `Compiles to ${res.nNand} gates and ${res.nLatch} memory cells (limit ${LIMITS.latches} memory cells).`;
+  const names = {};
+  (res.latchNames || []).forEach((n) => (names[res.signals[n]] = n));
+  S.names = names;
+  setChip({ label: res.name || 'Your rule', netlistHex: res.netlistHex });
+}
+
+function setChip(chip, resolver) {
+  S.chip = chip;
+  const engine = makeEngine(chip.netlistHex, 10, 5, resolver);
+  S.engine = engine;
+  S.resolver = resolver;
+  const used = makeModel(chip.netlistHex, { engine }).parts;
+  S.usedParts = used;
+  S.confPart = used.includes(1) ? 1 : used[0];
+  S.amounts = [0, 0, 0, 0];
+  used.forEach((k, i) => (S.amounts[k] = (S.defaultAmounts && S.defaultAmounts[i]) || 500));
+  buildAmounts();
+  resetRun();
+  showWiring($('wiring'), engine.dec, S.names);
+  runReport();
+}
+
+function buildAmounts() {
+  const host = clear($('amounts'));
+  for (const k of S.usedParts) {
+    const id = 'amt' + k;
+    host.append(
+      el('div', { style: 'flex:1 1 120px' },
+        el('label', { for: id }, 'Part ' + k),
+        el('input', {
+          type: 'number', id, min: '0', step: '1', value: String(S.amounts[k]), inputmode: 'numeric',
+          oninput: (e) => {
+            S.amounts[k] = Math.max(0, Number(e.target.value) || 0);
+            resetRun();
+          },
+        }),
+      ),
+    );
+  }
+}
+
+function runReport() {
+  clearTimeout(checkTimer);
+  const mine = ++reportToken;
+  const host = clear($('report'));
+  host.append(el('p', { class: 'hint' }, 'Running the check...'));
+  checkTimer = setTimeout(() => {
+    if (mine !== reportToken || !S.chip) return;
+    try {
+      const rep = checkChip(S.chip.netlistHex, { resolver: S.resolver });
+      renderReport($('report'), rep, replay);
+    } catch (e) {
+      clear($('report')).append(el('p', { class: 'err' }, 'Chip Check could not run: ' + e.message));
+    }
+  }, 20);
+}
+
+// ---------- running a deal ----------
+
+function modelForAmounts() {
+  const parts = S.usedParts.filter((k) => S.amounts[k] > 0);
+  return makeModel(S.chip.netlistHex, { engine: S.engine, parts });
+}
+
+function resetRun() {
+  if (!S.chip) return;
+  S.model = modelForAmounts();
+  S.st = S.model.initial();
+  S.accepted = false;
+  S.declared = false;
+  S.votes = [new Set(), new Set(), new Set(), new Set()];
+  S.time = 0;
+  S.facts = 0;
+  S.paid = [];
+  S.refunded = 0n;
+  S.log = [];
+  S.lastBeats = null;
+  renderAll();
+}
+
+const threshold = () => Number($('threshold').value);
+const okMask = () => S.votes.reduce((m, v, k) => (v.size >= threshold() ? m | (1 << k) : m), 0);
+const curFacts = () => okMask() | S.time;
+const isLive = () => ($('live').checked ? 1 : 0);
+
+function doCall(label, f, live, obj) {
+  const m = S.model;
+  const r = m.call(S.st, f, live, obj);
+  S.st = r.state;
+  S.facts = f;
+  const lines = [];
+  for (let k = 0; k < 4; k++) {
+    if (!((r.paidNow >> k) & 1)) continue;
+    const amt = partAmount(k);
+    const fee = (amt * FEE_BPS) / 10000n;
+    const royalty = (amt * ROYALTY_BPS) / 10000n;
+    const toPayee = amt - fee - royalty;
+    S.paid.push({ k, toPayee, fee, royalty });
+    lines.push(`Part ${k} pays: ${fmt(toPayee)} to the payee, ${fmt(fee)} fee, ${fmt(royalty)} to the chip maker.`);
+  }
+  if (r.refunded) {
+    let left = 0n;
+    for (const k of m.parts) if (!((r.state.paid >> k) & 1)) left += partAmount(k);
+    S.refunded = left;
+    lines.push(left > 0n ? `Refund: ${fmt(left)} goes back to the payer, no fee.` : 'Refund fires, but nothing was left to return.');
+  }
+  if (r.state.closed && !r.refunded && r.paidNow) lines.push('Every part is paid. The deal is closed.');
+  if (!lines.length) lines.push('No money moved.');
+  S.lastBeats = r.beats;
+  S.log.push({ label, lines, beats: r.beats.length });
+  renderAll();
+}
+
+function accept() {
+  S.accepted = true;
+  doCall(isLive() ? 'The payee accepts (code is live)' : 'The payee accepts', curFacts(), isLive(), 0);
+}
+
+const act = (label, mutate, obj = 0) => () => {
+  mutate();
+  doCall(label, curFacts(), isLive(), obj);
+};
+
+function renderButtons() {
+  const host = clear($('buttons'));
+  const hint = $('button-hint');
+  if (!S.model) {
+    hint.textContent = '';
+    return;
+  }
+  const closed = S.st.closed;
+  const on = S.accepted && !closed;
+  const mk = (label, enabled, fn, cls = '') => el('button', { class: 'btn small ' + cls, type: 'button', disabled: !enabled, onclick: fn }, label);
+  host.append(mk('Payee accepts', !S.accepted && !closed, accept, 'primary'));
+  const sel = el('select', { id: 'conf-part', 'aria-label': 'Part the judges confirm', style: 'width:auto;min-height:44px', onchange: (e) => { S.confPart = Number(e.target.value); renderButtons(); } },
+    S.usedParts.map((k) => el('option', { value: k, selected: k === S.confPart }, 'Part ' + k)));
+  host.append(sel);
+  for (let j = 1; j <= 3; j++) {
+    const done = S.votes[S.confPart].has(j);
+    host.append(mk(`Judge ${j} confirms${done ? ' (signed)' : ''}`, on && !done, act(`Judge ${j} confirms part ${S.confPart}`, () => S.votes[S.confPart].add(j))));
+  }
+  host.append(
+    mk('Payee declares done', on && !S.declared, act('The payee declares done', () => (S.declared = true))),
+    mk('Quiet window passes', on && S.declared && !(S.time & FBIT.quiet), act('The quiet window passes', () => (S.time |= FBIT.quiet))),
+    mk('Due date passes', on && !(S.time & FBIT.due), act('The due date passes', () => (S.time |= FBIT.due))),
+    mk('A judge objects', on, act('A judge objects', () => {}, 1)),
+    mk('End date passes', on && !(S.time & FBIT.expired), act('The end date passes', () => (S.time |= FBIT.expired | FBIT.due))),
+    mk('Check now', on, act('Someone presses check now', () => {})),
+    mk('Start over', true, () => resetRun()),
+  );
+  hint.textContent = !S.accepted
+    ? 'Nothing runs until the payee accepts.'
+    : closed ? 'The deal is closed. Press Start over to try another path.'
+    : S.declared ? '' : 'Quiet window needs the payee to declare done first.';
+}
+
+function pinList(bits, names, cls) {
+  return el('div', { class: 'pins' }, names.map((n, i) => el('span', { class: 'pin ' + cls + (((bits >> i) & 1) ? ' on' : ''), title: PIN_WORDS[n] || n }, n)));
+}
+
+function renderBeat() {
+  const host = clear($('beat'));
+  if (!S.lastBeats || !S.lastBeats.length) {
+    host.append(el('p', { class: 'hint' }, 'Nothing has run yet.'));
+    return;
+  }
+  S.lastBeats.forEach((b, i) => {
+    host.append(
+      el('p', { class: 'hint', style: 'margin:8px 0 0' }, `Beat ${i + 1} of ${S.lastBeats.length}. Lit pins are on.`),
+      pinList(b.input, INPUT_PINS, 'in'),
+      pinList(b.output, OUTPUT_PINS, 'out'),
+    );
+  });
+}
+
+function renderMoney() {
+  const parts = clear($('parts'));
+  const tot = clear($('totals'));
+  if (!S.model) return;
+  let held = 0n;
+  let toPayee = 0n;
+  let fees = 0n;
+  let royalty = 0n;
+  for (const p of S.paid) {
+    toPayee += p.toPayee;
+    fees += p.fee;
+    royalty += p.royalty;
+  }
+  const deposit = S.model.parts.reduce((a, k) => a + partAmount(k), 0n);
+  held = deposit - toPayee - fees - royalty - S.refunded;
+  for (const k of S.usedParts) {
+    const paid = S.paid.find((p) => p.k === k);
+    let status = S.accepted ? 'Waiting' : 'Held in escrow';
+    if (S.amounts[k] <= 0) status = 'Skipped (0)';
+    else if (paid) status = `Paid: ${fmt(paid.toPayee)} to the payee`;
+    else if (S.st && S.st.closed && S.refunded > 0n) status = 'Refunded to the payer';
+    parts.append(el('tr', null, el('td', null, 'Part ' + k), el('td', { class: 'num money' }, fmt(partAmount(k))), el('td', null, status)));
+  }
+  const row = (a, b) => tot.append(el('tr', null, el('td', null, a), el('td', { class: 'num money' }, b)));
+  row('Put in by the payer', fmt(deposit));
+  row('Still held in escrow', fmt(held));
+  row('Paid to the payee', fmt(toPayee));
+  row('Fee to Tranche (0.30%)', fmt(fees));
+  row('Royalty to the chip maker (0.10%)', fmt(royalty));
+  row('Refunded to the payer', fmt(S.refunded));
+}
+
+function renderLog() {
+  const host = clear($('log'));
+  if (!S.log.length) host.append(el('li', { class: 'hint' }, 'Press "Payee accepts" to start.'));
+  S.log.forEach((e) => host.append(el('li', null, el('div', { class: 'when' }, e.label), e.lines.map((l) => el('div', null, l)))));
+}
+
+function renderState() {
+  const box = $('deal-state');
+  if (!S.model) {
+    box.textContent = 'Fix the rule to run a deal.';
+    return;
+  }
+  box.textContent = S.st.closed ? 'Deal closed.' : S.accepted ? 'Deal is active. The chip decides each beat.' : 'Money is in the escrow. Waiting for the payee.';
+}
+
+function renderAll() {
+  const main = $('run-main');
+  if (!S.model) {
+    main.hidden = true;
+    $('run-generic').hidden = !S.generic;
+    return;
+  }
+  main.hidden = false;
+  $('run-generic').hidden = true;
+  renderState();
+  renderButtons();
+  renderBeat();
+  renderMoney();
+  renderLog();
+}
+
+// ---------- replay ----------
+
+const encodeSteps = (steps) => steps.map((s) => `${s.facts.reduce((a, n) => a | FBIT[n], 0)}.${s.live ? 1 : 0}.${s.object ? 1 : 0}`).join('_');
+function decodeSteps(str) {
+  return str.split('_').map((p) => {
+    const [f, l, o] = p.split('.').map(Number);
+    return { facts: FACTS.filter((n) => f & FBIT[n]), live: !!l, object: !!o };
+  });
+}
+
+function replay(steps, code) {
+  if (!S.model) return;
+  resetRun();
+  let prevF = 0;
+  let prevLive = 0;
+  steps.forEach((s, i) => {
+    const f = s.facts.reduce((a, n) => a | FBIT[n], 0);
+    for (let k = 0; k < 4; k++) {
+      if (f & (1 << k)) for (let j = 1; j <= 3; j++) if (S.votes[k].size < threshold()) S.votes[k].add(j);
+    }
+    S.time = f & (FBIT.due | FBIT.quiet | FBIT.expired);
+    if (f & FBIT.quiet) S.declared = true;
+    S.accepted = true;
+    $('live').checked = !!s.live;
+    const label = s.label || describeStep(prevF, prevLive, { f, live: s.live ? 1 : 0, object: s.object ? 1 : 0 }, i);
+    doCall(label, f, s.live ? 1 : 0, s.object ? 1 : 0);
+    prevF = f;
+    prevLive = s.live ? 1 : 0;
+  });
+  try {
+    history.replaceState(null, '', '#replay=' + encodeSteps(steps));
+  } catch (e) {
+    /* a link is a convenience only */
+  }
+  $('run-panel').scrollIntoView({ block: 'start' });
+}
+
+// ---------- real chips from X Layer ----------
+
+const EXAMPLE = { proc: '0xf044d395c91e77459e6b2155015e14f0dd9b349f', id: '102' };
+
+async function loadLive() {
+  const status = $('live-status');
+  status.className = 'hint';
+  status.textContent = 'Reading from X Layer...';
+  S.generic = null;
+  try {
+    const { chip, dec, resolver } = await loadWithRefs($('live-proc').value, $('live-id').value);
+    const base = `Chip ${chip.id}: ${chip.nIn} inputs, ${chip.nOut} outputs, ${chip.nState} memory bits, ${chip.gateCount} gates. Maker: ${chip.owner || 'unknown'}.`;
+    if (chip.nIn === 10 && chip.nOut === 5) {
+      status.textContent = base + ' It has the Tranche pin map, so the full test and check below use it.';
+      $('rule').value = '# Loaded from X Layer. The wiring is read-only, so there is no rule text.\n';
+      $('rule').readOnly = true;
+      $('rule-status').textContent = `Live chip ${chip.id}: ${dec.nNand} gates, ${dec.nLatch} memory cells.`;
+      $('rule-error').hidden = true;
+      S.defaultAmounts = null;
+      S.names = {};
+      setChip({ label: 'Live chip ' + chip.id, netlistHex: chip.netlist }, resolver);
+    } else {
+      status.textContent = base + ' It does not use the Tranche pin map (10 inputs, 5 outputs), so Chip Check does not apply. You can still run it beat by beat below.';
+      showGeneric(chip, dec);
+    }
+  } catch (e) {
+    status.className = 'err';
+    if (e.needRef || /REF/.test(e.message || '')) {
+      status.textContent = (e.chip ? `Chip ${e.chip.id} was read (${e.chip.nIn} inputs, ${e.chip.nOut} outputs, ${e.chip.gateCount} gates). ` : '') + 'It uses another chip inside it, in a wiring format this page cannot read yet, so it cannot be run here.';
+    } else {
+      status.textContent = e.message || 'Could not load that chip.';
+    }
+  }
+}
+
+function showGeneric(chip, dec) {
+  S.chip = null;
+  S.model = null;
+  S.generic = { chip, dec, state: zeroState(dec), inputs: new Array(chip.nIn).fill(0) };
+  clear($('report')).append(el('p', { class: 'hint' }, 'Chip Check needs a chip with the Tranche pin map (10 inputs, 5 outputs). This chip has a different shape.'));
+  const host = clear($('run-generic'));
+  host.hidden = false;
+  $('run-main').hidden = true;
+  host.append(el('h3', null, `Run chip ${chip.id} one beat at a time`));
+  const out = el('div', { id: 'gen-out', 'aria-live': 'polite' });
+  const boxes = el('div', { class: 'row' }, S.generic.inputs.map((_, i) =>
+    el('label', { style: 'display:flex;align-items:center;gap:8px;margin:0;min-height:44px' },
+      el('input', { type: 'checkbox', style: 'width:auto;min-height:0', onchange: (e) => (S.generic.inputs[i] = e.target.checked ? 1 : 0) }), 'Input ' + i)));
+  const run = () => {
+    const g = S.generic;
+    const ib = new Uint8Array(Math.ceil(chip.nIn / 8));
+    g.inputs.forEach((b, i) => { if (b) ib[i >> 3] |= 1 << (i & 7); });
+    const r = simStep(g.dec, chip.nIn, chip.nOut, g.state, ib);
+    g.state = r.state;
+    const bits = (b, n) => Array.from({ length: n }, (_, i) => (b[i >> 3] >> (i & 7)) & 1).join('');
+    clear(out).append(el('p', null, `Outputs (pin 0 first): ${bits(r.outputs, chip.nOut)}. Memory now: ${bits(r.state, g.dec.nState) || 'none'}.`));
+  };
+  host.append(
+    chip.nIn ? boxes : el('p', { class: 'hint' }, 'This chip has no inputs.'),
+    el('p', { class: 'row' },
+      el('button', { class: 'btn', type: 'button', onclick: run }, 'Run one beat'),
+      el('button', { class: 'btn', type: 'button', onclick: () => { S.generic.state = zeroState(dec); clear(out).append(el('p', null, 'Memory cleared.')); } }, 'Clear memory')),
+    out,
+  );
+}
+
+// ---------- start ----------
+
+async function init() {
+  const sel = $('template');
+  TEMPLATES.forEach((t) => sel.append(el('option', { value: t.id }, t.title)));
+  sel.append(el('option', { value: 'own' }, 'Type my own'));
+  sel.addEventListener('change', () => {
+    if (sel.value === 'own') {
+      $('rule').readOnly = false;
+      S.defaultAmounts = null;
+      if (!/^\s*chip /m.test($('rule').value) || $('rule').readOnly) $('rule').value = 'chip MyRule\nlatch paid0 = paid0 | pay0\nout pay0 = accepted\nout pay1 = paid0 & ok1\nout refund = expired & !pay1\n';
+      onRuleChange(true);
+    } else pickTemplate(sel.value);
+  });
+  $('rule').addEventListener('input', () => {
+    sel.value = 'own';
+    S.defaultAmounts = null;
+    onRuleChange(false);
+  });
+  $('threshold').addEventListener('change', resetRun);
+  $('live').addEventListener('change', () => {});
+  $('live-load').addEventListener('click', loadLive);
+  $('live-example').addEventListener('click', () => {
+    $('live-proc').value = EXAMPLE.proc;
+    $('live-id').value = EXAMPLE.id;
+  });
+  const want = new URLSearchParams(location.search).get('template');
+  const first = TEMPLATES.find((t) => t.id === want) || TEMPLATES[0];
+  sel.value = first.id;
+  await pickTemplate(first.id);
+  const m = location.hash.match(/^#replay=([0-9._]+)$/);
+  if (m) {
+    // wait for the check to be drawn, then play the saved timeline
+    setTimeout(() => replay(decodeSteps(m[1])), 60);
+  }
+}
+
+init().catch((e) => {
+  $('rule-status').textContent = 'The page could not start: ' + e.message;
+});
+
+
+});
+__req('test-page');
+})();
+</script>
+</body>
+</html>

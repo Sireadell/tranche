@@ -9,17 +9,19 @@
 <link rel="icon" href="data:,">
 </head>
 <body>
+<a class="skip" href="#main">Skip to the page</a>
 <header class="site-head"><div class="wrap">
   <a class="brand" href="index.html">Tranche</a>
   <nav class="site-nav" aria-label="Main">
     <a href="index.html">Home</a>
     <a href="test.html">Test a chip</a>
     <a data-optional="1" href="make.html">Make a deal</a>
+    <a href="organisers.html">For organisers</a>
     <a href="library.html">Library</a>
   </nav>
 </div></header>
 
-<main>
+<main id="main" tabindex="-1">
 <section style="padding-bottom:24px"><div class="wrap">
   <p class="kicker">Deal</p>
   <h1 id="title">Deal</h1>
@@ -52,6 +54,11 @@
 </div></section>
 
 <section><div class="wrap">
+  <h2>Wiring picture</h2>
+  <div id="wiring"><p class="hint">Waiting for the deal.</p></div>
+</div></section>
+
+<section class="band"><div class="wrap">
   <h2>Guarantees</h2>
   <p>Chip Check on the exact chip this deal uses, read from the chain.</p>
   <div id="report"><p class="hint">Waiting for the deal.</p></div>
