@@ -68,7 +68,15 @@ async function main() {
 
   const as = async (role) => { await page.selectOption('#actor', role); await sleep(300); };
   const text = (sel) => page.locator(sel).innerText();
-  const waitText = (sel, re, ms = 20000) => page.waitForFunction(([s, r]) => new RegExp(r).test(document.querySelector(s).innerText), [sel, re.source], { timeout: ms });
+  const waitText = async (sel, re, ms = 20000) => {
+    try {
+      await page.waitForFunction(([s, r]) => new RegExp(r).test(document.querySelector(s).innerText), [sel, re.source], { timeout: ms });
+    } catch (e) {
+      const msg = await page.evaluate(() => { const m = document.getElementById('action-msg'); return m ? m.innerText : ''; });
+      const body = (await text(sel)).split(String.fromCharCode(10)).join(' / ').slice(0, 300);
+      throw new Error(`waiting for ${re} in ${sel} failed. Page said: ${msg || '(nothing)'} | ${body}`);
+    }
+  };
   const click = async (name) => { await page.getByRole('button', { name, exact: false }).first().click(); };
 
   async function makeDeal() {
@@ -93,7 +101,11 @@ async function main() {
     await page.waitForFunction(() => !document.getElementById('submit-signed').disabled, null, { timeout: 15000 });
     check(`${role} signature shown (${option})`, (await page.inputValue('#sig-out')).includes('0x'));
     await page.click('#submit-signed');
-    await waitText('#sign-msg', /Sent\./);
+    try {
+      await waitText('#sign-msg', /Sent\./);
+    } catch (e) {
+      throw new Error('submit did not finish: ' + (await text('#sign-msg')));
+    }
   }
 
   console.log('Story 1: Halves');
@@ -154,7 +166,9 @@ async function main() {
   process.exit(failures ? 1 : 0);
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}

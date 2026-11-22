@@ -23,7 +23,7 @@ async function load() {
     ? `You are acting as ${roleOf(C, addr)}, one of this deal's confirmers.`
     : `You are acting as ${roleOf(C, addr)}, who is not a confirmer on this deal. Switch to a judge above to sign.`;
   $('sign').disabled = !isJudge || Number(deal.state) !== 2;
-  if (Number(deal.state) !== 2) say('sign-msg', Number(deal.state) === 1 ? 'The payee has not accepted yet, so nobody can confirm yet.' : 'This deal is closed.');
+  $('state-note').textContent = Number(deal.state) === 2 ? '' : Number(deal.state) === 1 ? 'The payee has not accepted yet, so nobody can confirm yet.' : 'This deal is closed.';
   const what = clear($('what'));
   deal.amounts.forEach((a, k) => { if (a > 0n) what.append(el('option', { value: 'part' + k }, `Part ${k} is done`)); });
   what.append(el('option', { value: 'object' }, 'I object'));
