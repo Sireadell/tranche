@@ -1,0 +1,9 @@
+{
+  "name": "tranche-sdk",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Build, check, sign and send Tranche payout deals on X Layer.",
+  "main": "index.js",
+  "license": "MIT",
+  "peerDependencies": { "ethers": "^6.13.0" }
+}
