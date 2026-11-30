@@ -112,7 +112,7 @@ Revenue comes from each part paid:
 | Whoever made the chip | 0.10% | 0.50 |
 | The person being paid | 99.60% | 498.00 |
 
-Refunds and cancelled deals cost nothing. The rates are set once when the contract goes on chain and capped in code at 1.00% and 0.50%, so they cannot be raised later. An organiser who wants the winner to receive the full prize adds 0.40% on top.
+Refunds and cancelled deals cost nothing. The rates are set once when the contract goes on chain and capped in code at 1.00% and 0.50%, so they cannot be raised later. An organiser who wants the winner to receive the full prize adds a little over 0.40% on top, since the fees come out of the paid amount.
 
 How I reach them: hackathon organisers on X Layer first, since they pay in parts already, then grant programmes that pay by milestone. Every deal sends a link to the person being paid, and that person is the next organiser or client.
 
@@ -140,7 +140,7 @@ Reusable blocks (`InOrder`, `SilenceIsYes`, `LiveOrConfirmed`, `AfterDue`) let a
 | Live X Layer chips, read only | The test page loads a real chip, for example chip 102 on processor `0xf044d395c91e77459e6b2155015e14f0dd9b349f`, and runs it locally |
 | X Layer dollar tokens | USDT `0x1E4a5963aBFD975d8c9021ce480b42188849D41d` and USD₮0 `0x779Ded0c9e1022225f8E0630b35a9b54bE713736` |
 
-On a private copy of X Layer, the real processor `0xCE56B1f17B7C270A0D5e0E8a097Ae5ab71D85BD5` and our simulator gave identical bytes for 500 random beats on each of the three templates, 40 random chips, and chips that call other chips. Tranche paid the Halves story through that real processor. Run it with `npm run test:fork`. It needs the public X Layer node to be reachable.
+On a private copy of X Layer, the real processor `0xCE56B1f17B7C270A0D5e0E8a097Ae5ab71D85BD5` and our simulator gave identical bytes for 500 random beats on each of the three templates, 40 random chips, and chips that call other chips. Tranche paid the Halves story through that real processor. Run it with `npm run test:fork` (the chip-as-block and tape-out checks run with `FORK=1 npx hardhat test test/fork/refblocks.fork.js test/tapeout.test.js`). It needs the public X Layer node to be reachable.
 
 Tranche does not use TapeSend. It was checked: a TapeSend payment proof only covers a transfer from a wallet straight to a container, which an escrow payout is not. Tranche's own events on X Layer (`PartPaid`, `Refunded`, `Beat`) are the receipt.
 
@@ -150,7 +150,7 @@ The whole journey works on a local chain: make a deal, tape out, fund, accept, c
 
 Every page works at phone width with no sideways scroll, buttons and fields are at least 44 pixels, every field is labelled, and text contrast is 4.5 or better.
 
-`npx hardhat test` runs 148 passing tests, covering the contract, compiler, Chip Check, simulator, signatures, SDK and attack cases. The 14 fork tests are skipped there and run with `npm run test:fork`.
+`npx hardhat test` runs 170 passing tests, covering the contract, compiler, Chip Check, simulator, signatures, SDK and attack cases. The tests that need a private copy of X Layer are skipped there and run with `npm run test:fork` (the chip-as-block and tape-out checks run with `FORK=1 npx hardhat test test/fork/refblocks.fork.js test/tapeout.test.js`).
 
 The `tranche-sdk` package (in `sdk/`) is the same code the pages use: compile, check, build a deal, sign, send and read. See `sdk/README.md`.
 
